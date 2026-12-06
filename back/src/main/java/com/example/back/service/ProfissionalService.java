@@ -1,5 +1,7 @@
 package com.example.back.service;
 
+import com.example.back.model.profissional.Cirurgiao;
+import com.example.back.model.profissional.MedicoEspecialista;
 import com.example.back.model.profissional.Profissional;
 import com.example.back.repository.ProfissionalRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -28,6 +30,27 @@ public class ProfissionalService {
 
     public Profissional salvar(Profissional profissional) {
         return profissionalRepository.save(profissional);
+    }
+
+    public Profissional atualizar(Long id, Profissional dados) {
+        Profissional existente = buscarPorId(id);
+
+        if (!existente.getClass().equals(dados.getClass())) {
+            throw new IllegalArgumentException("Não é possível alterar o tipo do profissional.");
+        }
+
+        existente.setNome(dados.getNome());
+        existente.setRegistroProfissional(dados.getRegistroProfissional());
+        existente.setTelefone(dados.getTelefone());
+        existente.setEmail(dados.getEmail());
+
+        if (existente instanceof MedicoEspecialista especialista) {
+            especialista.setEspecialidade(((MedicoEspecialista) dados).getEspecialidade());
+        } else if (existente instanceof Cirurgiao cirurgiao) {
+            cirurgiao.setAreaAtuacaoCirurgica(((Cirurgiao) dados).getAreaAtuacaoCirurgica());
+        }
+
+        return profissionalRepository.save(existente);
     }
 
     public void excluir(Long id) {

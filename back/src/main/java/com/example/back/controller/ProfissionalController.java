@@ -33,6 +33,11 @@ public class ProfissionalController {
         return ResponseEntity.status(HttpStatus.CREATED).body(profissionalService.salvar(profissional));
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<Profissional> atualizar(@PathVariable Long id, @RequestBody Profissional profissional) {
+        return ResponseEntity.ok(profissionalService.atualizar(id, profissional));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> excluir(@PathVariable Long id) {
         profissionalService.excluir(id);
