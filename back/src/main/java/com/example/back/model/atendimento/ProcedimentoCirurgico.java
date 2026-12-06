@@ -7,6 +7,7 @@ import com.example.back.exceptions.TransicaoInvalidaException;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -15,9 +16,15 @@ import java.time.LocalTime;
 @Entity
 public class ProcedimentoCirurgico extends Atendimento {
 
+    @NotBlank(message = "Informe a descrição do procedimento.")
     private String descricao;
+
+    @NotBlank(message = "Informe o tipo de cirurgia.")
     private String tipoCirurgia;
+
+    @NotBlank(message = "Informe a sala cirúrgica.")
     private String salaCirurgica;
+
     private String observacoesPreOperatorias;
     private String observacoesPosOperatorias;
 

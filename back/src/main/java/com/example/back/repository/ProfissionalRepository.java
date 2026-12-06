@@ -7,4 +7,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface ProfissionalRepository extends JpaRepository<Profissional, Long> {
 
+    boolean existsByRegistroProfissionalIgnoreCase(String registroProfissional);
+
+    boolean existsByRegistroProfissionalIgnoreCaseAndIdNot(String registroProfissional, Long id);
+
 }

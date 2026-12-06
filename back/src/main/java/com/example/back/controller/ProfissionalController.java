@@ -2,6 +2,7 @@ package com.example.back.controller;
 
 import com.example.back.model.profissional.Profissional;
 import com.example.back.service.ProfissionalService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -29,12 +30,12 @@ public class ProfissionalController {
     }
 
     @PostMapping
-    public ResponseEntity<Profissional> salvar(@RequestBody Profissional profissional) {
+    public ResponseEntity<Profissional> salvar(@Valid @RequestBody Profissional profissional) {
         return ResponseEntity.status(HttpStatus.CREATED).body(profissionalService.salvar(profissional));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Profissional> atualizar(@PathVariable Long id, @RequestBody Profissional profissional) {
+    public ResponseEntity<Profissional> atualizar(@PathVariable Long id, @Valid @RequestBody Profissional profissional) {
         return ResponseEntity.ok(profissionalService.atualizar(id, profissional));
     }
 

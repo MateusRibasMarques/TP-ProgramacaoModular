@@ -4,17 +4,7 @@ import Layout from "../../Components/Layout/Layout";
 import { listarProfissionais, excluirProfissional, tiposProfissional } from "../../services/profissionais";
 import { useCarregar } from "../../services/useCarregar";
 import styles from "./ListagemProfissionais.module.css";
-
-function iniciais(nome) {
-  return nome
-    .replace(/^(Dr|Dra)\.?\s+/i, "")
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((s) => s[0])
-    .join("")
-    .toUpperCase();
-}
+import { iniciais } from "../../utils/texto";
 
 export default function ListagemProfissionais() {
   const navigate = useNavigate();

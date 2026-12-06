@@ -1,5 +1,6 @@
 package com.example.back.util;
 
+import com.example.back.enums.PrioridadeAtendimento;
 import com.example.back.enums.StatusConsulta;
 import com.example.back.model.atendimento.Atendimento;
 import com.example.back.model.atendimento.AtendimentoEmergencia;
@@ -45,7 +46,8 @@ public final class Filtros {
     }
 
     public static Comparator<AtendimentoEmergencia> prioridadeEmergencia() {
-        return Comparator.comparing(AtendimentoEmergencia::getPrioridade, Comparator.reverseOrder())
+        return Comparator.comparing(AtendimentoEmergencia::getPrioridade,
+                        Comparator.nullsLast(Comparator.comparingInt(PrioridadeAtendimento::getNivel).reversed()))
                 .thenComparing(AtendimentoEmergencia::getData, Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(AtendimentoEmergencia::getHorario, Comparator.nullsLast(Comparator.naturalOrder()));
     }

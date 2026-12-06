@@ -4,6 +4,7 @@ import Layout from '../../Components/Layout/Layout';
 import { listarPacientes, excluirPaciente } from '../../services/pacientes';
 import { useCarregar } from '../../services/useCarregar';
 import styles from './ListagemPacientes.module.css';
+import { iniciais } from '../../utils/texto';
 
 const abas = ['Todos', 'Ativo', 'Em atendimento', 'Internado'];
 
@@ -13,11 +14,6 @@ const rotuloAba = {
   'Em atendimento': 'Em atendimento',
   Internado: 'Internados',
 };
-
-function iniciais(nome) {
-  const partes = nome.split(' ');
-  return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
-}
 
 export default function ListagemPacientes() {
   const [params] = useSearchParams();

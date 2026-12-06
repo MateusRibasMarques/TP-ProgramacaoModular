@@ -2,6 +2,7 @@ package com.example.back.controller;
 
 import com.example.back.model.quarto.Quarto;
 import com.example.back.service.QuartoService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -34,12 +35,12 @@ public class QuartoController {
     }
 
     @PostMapping
-    public ResponseEntity<Quarto> salvar(@RequestBody Quarto quarto) {
+    public ResponseEntity<Quarto> salvar(@Valid @RequestBody Quarto quarto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(quartoService.salvar(quarto));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Quarto> atualizar(@PathVariable Long id, @RequestBody Quarto quarto) {
+    public ResponseEntity<Quarto> atualizar(@PathVariable Long id, @Valid @RequestBody Quarto quarto) {
         return ResponseEntity.ok(quartoService.atualizar(id, quarto));
     }
 

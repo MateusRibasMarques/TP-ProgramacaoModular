@@ -1,6 +1,7 @@
 package com.example.back.service;
 
 import com.example.back.exceptions.RecursoEmUsoException;
+import com.example.back.exceptions.RegistroDuplicadoException;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.repository.AtendimentoRepository;
 import com.example.back.repository.InternacaoRepository;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class PacienteService extends ServicoCrud<Paciente, Long> {
 
+    private final PacienteRepository pacienteRepository;
     private final AtendimentoRepository atendimentoRepository;
     private final InternacaoRepository internacaoRepository;
 
@@ -17,17 +19,24 @@ public class PacienteService extends ServicoCrud<Paciente, Long> {
             AtendimentoRepository atendimentoRepository,
             InternacaoRepository internacaoRepository) {
         super(pacienteRepository, "Paciente não encontrado.");
+        this.pacienteRepository = pacienteRepository;
         this.atendimentoRepository = atendimentoRepository;
         this.internacaoRepository = internacaoRepository;
     }
 
     public Paciente salvar(Paciente paciente) {
         paciente.setId(null);
+        if (pacienteRepository.existsByCpf(paciente.getCpf())) {
+            throw new RegistroDuplicadoException("Já existe um paciente cadastrado com este CPF.");
+        }
         return repositorio.save(paciente);
     }
 
     public Paciente atualizar(Long id, Paciente pacienteAtualizado) {
         Paciente pacienteExistente = buscarPorId(id);
+        if (pacienteRepository.existsByCpfAndIdNot(pacienteAtualizado.getCpf(), id)) {
+            throw new RegistroDuplicadoException("Já existe um paciente cadastrado com este CPF.");
+        }
         pacienteExistente.setNome(pacienteAtualizado.getNome());
         pacienteExistente.setCpf(pacienteAtualizado.getCpf());
         pacienteExistente.setDataNascimento(pacienteAtualizado.getDataNascimento());

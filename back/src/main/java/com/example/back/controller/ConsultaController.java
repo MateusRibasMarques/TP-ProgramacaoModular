@@ -4,6 +4,7 @@ import com.example.back.model.atendimento.Atendimento;
 import com.example.back.model.atendimento.AtendimentoEmergencia;
 import com.example.back.service.AtendimentoConsultaService;
 import com.example.back.service.AtendimentoService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -50,7 +51,7 @@ public class ConsultaController {
     }
 
     @PostMapping
-    public ResponseEntity<Atendimento> agendarConsulta(@RequestBody Atendimento atendimento) {
+    public ResponseEntity<Atendimento> agendarConsulta(@Valid @RequestBody Atendimento atendimento) {
         return ResponseEntity.status(HttpStatus.CREATED).body(atendimentoService.salvar(atendimento));
     }
 

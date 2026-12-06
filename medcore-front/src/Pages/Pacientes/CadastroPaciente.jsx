@@ -9,6 +9,9 @@ import {
 } from '../../services/pacientes';
 import { useCarregar } from '../../services/useCarregar';
 import styles from './CadastroPaciente.module.css';
+import Campo from '../../Components/Campo/Campo';
+import { maskCpf, maskTelefone } from '../../utils/mascaras';
+import { iniciais } from '../../utils/texto';
 
 const vazio = {
   nome: '',
@@ -18,38 +21,6 @@ const vazio = {
   email: '',
   endereco: '',
 };
-
-function maskCpf(v) {
-  const n = v.replace(/\D/g, '').slice(0, 11);
-  return n
-    .replace(/(\d{3})(\d)/, '$1.$2')
-    .replace(/(\d{3})(\d)/, '$1.$2')
-    .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
-}
-
-function maskTelefone(v) {
-  const n = v.replace(/\D/g, '').slice(0, 11);
-  if (n.length <= 2) return n;
-  if (n.length <= 6) return `(${n.slice(0, 2)}) ${n.slice(2)}`;
-  if (n.length <= 10) return `(${n.slice(0, 2)}) ${n.slice(2, 6)}-${n.slice(6)}`;
-  return `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}`;
-}
-
-function iniciais(nome) {
-  const partes = nome.trim().split(/\s+/);
-  if (!partes[0]) return '';
-  return (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
-}
-
-function Campo({ label, erro, children }) {
-  return (
-    <label className={styles.campo}>
-      <span className={styles.label}>{label}</span>
-      {children}
-      {erro && <span className={styles.erro}>{erro}</span>}
-    </label>
-  );
-}
 
 function FormularioPaciente({ id, original, pacientes }) {
   const navigate = useNavigate();

@@ -10,6 +10,7 @@ import {
 } from "../../services/quartos";
 import { useCarregar } from "../../services/useCarregar";
 import styles from "./CadastroQuarto.module.css";
+import Campo from "../../Components/Campo/Campo";
 
 const vazio = {
   numero: "",
@@ -17,16 +18,6 @@ const vazio = {
   capacidade: "",
   tipo: "Enfermaria",
 };
-
-function Campo({ label, erro, children }) {
-  return (
-    <label className={styles.campo}>
-      <span className={styles.label}>{label}</span>
-      {children}
-      {erro && <span className={styles.erro}>{erro}</span>}
-    </label>
-  );
-}
 
 function FormularioQuarto({ id, inicial, quartos }) {
   const navigate = useNavigate();

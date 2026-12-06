@@ -5,6 +5,9 @@ import com.example.back.enums.StatusQuarto;
 import com.example.back.enums.TipoQuarto;
 import com.example.back.exceptions.QuartoSemVagasException;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 @Entity
 public class Quarto {
@@ -13,11 +16,20 @@ public class Quarto {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "Informe o número do quarto.")
+    @Column(unique = true)
     private String numero;
+
+    @NotBlank(message = "Informe o andar do quarto.")
     private String andar;
+
+    @NotNull(message = "Informe a capacidade do quarto.")
+    @Min(value = 1, message = "A capacidade do quarto deve ser de pelo menos 1 leito.")
     private Integer capacidadeMaxima;
+
     private Integer ocupacaoAtual = 0;
 
+    @NotNull(message = "Informe o tipo do quarto.")
     @Enumerated(EnumType.STRING)
     private TipoQuarto tipo;
 

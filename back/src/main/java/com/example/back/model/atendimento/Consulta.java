@@ -4,12 +4,15 @@ import com.example.back.enums.StatusConsulta;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
 
 @Entity
 public abstract class Consulta extends Atendimento {
 
+    @NotBlank(message = "Informe o motivo da consulta.")
     private String motivo;
 
     @Enumerated(EnumType.STRING)

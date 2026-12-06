@@ -9,6 +9,7 @@ import com.example.back.exceptions.TransicaoInvalidaException;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -16,6 +17,7 @@ import java.time.LocalTime;
 @Entity
 public class AtendimentoEmergencia extends Atendimento {
 
+    @NotNull(message = "Informe a prioridade do atendimento de emergência.")
     @Enumerated(EnumType.STRING)
     private PrioridadeAtendimento prioridade;
 

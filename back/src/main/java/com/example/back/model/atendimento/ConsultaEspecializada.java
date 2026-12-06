@@ -5,6 +5,7 @@ import com.example.back.exceptions.ProfissionalIncompativelException;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
 import jakarta.persistence.Entity;
+import jakarta.validation.constraints.NotBlank;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -12,6 +13,7 @@ import java.time.LocalTime;
 @Entity
 public class ConsultaEspecializada extends Consulta {
 
+    @NotBlank(message = "Informe a especialidade da consulta.")
     private String especialidade;
 
     @Override

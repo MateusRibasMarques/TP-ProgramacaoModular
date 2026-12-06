@@ -5,6 +5,8 @@ import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
 import com.example.back.model.quarto.Quarto;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
+
 import java.time.LocalDate;
 
 @Entity
@@ -14,20 +16,27 @@ public class Internacao {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotNull(message = "Informe o paciente.")
     @ManyToOne
     @JoinColumn(name = "paciente_id", nullable = false)
     private Paciente paciente;
 
+    @NotNull(message = "Informe o profissional responsável.")
     @ManyToOne
     @JoinColumn(name = "profissional_id", nullable = false)
     private Profissional profissionalResponsavel;
 
+    @NotNull(message = "Informe o quarto.")
     @ManyToOne
     @JoinColumn(name = "quarto_id", nullable = false)
     private Quarto quarto;
 
+    @NotNull(message = "Informe a data de entrada.")
     private LocalDate dataEntrada;
+
+    @NotNull(message = "Informe a data prevista de alta.")
     private LocalDate dataPrevistaAlta;
+
     private LocalDate dataEfetivaAlta;
     private String observacoes;
 

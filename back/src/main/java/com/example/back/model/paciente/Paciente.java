@@ -1,9 +1,17 @@
 package com.example.back.model.paciente;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
 import java.time.LocalDate;
 
 @Entity
@@ -13,11 +21,25 @@ public class Paciente {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "Informe o nome do paciente.")
+    @Size(max = 150, message = "O nome do paciente deve ter no máximo 150 caracteres.")
     private String nome;
+
+    @NotBlank(message = "Informe o CPF do paciente.")
+    @Pattern(regexp = "\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}", message = "O CPF deve estar no formato 000.000.000-00.")
+    @Column(unique = true)
     private String cpf;
+
+    @NotNull(message = "Informe a data de nascimento.")
+    @PastOrPresent(message = "A data de nascimento não pode estar no futuro.")
     private LocalDate dataNascimento;
+
+    @NotBlank(message = "Informe o telefone do paciente.")
     private String telefone;
+
     private String endereco;
+
+    @Email(message = "Informe um e-mail válido.")
     private String email;
 
     public Paciente() {

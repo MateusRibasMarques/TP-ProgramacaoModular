@@ -2,6 +2,7 @@ package com.example.back.service;
 
 import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.exceptions.RecursoEmUsoException;
+import com.example.back.exceptions.RegistroDuplicadoException;
 import com.example.back.model.quarto.Quarto;
 import com.example.back.repository.InternacaoRepository;
 import com.example.back.repository.QuartoRepository;
@@ -14,10 +15,12 @@ import java.util.List;
 @Service
 public class QuartoService extends ServicoCrud<Quarto, Long> {
 
+    private final QuartoRepository quartoRepository;
     private final InternacaoRepository internacaoRepository;
 
     public QuartoService(QuartoRepository quartoRepository, InternacaoRepository internacaoRepository) {
         super(quartoRepository, "Quarto não encontrado.");
+        this.quartoRepository = quartoRepository;
         this.internacaoRepository = internacaoRepository;
     }
 
@@ -27,12 +30,18 @@ public class QuartoService extends ServicoCrud<Quarto, Long> {
 
     public Quarto salvar(Quarto quarto) {
         validarCapacidade(quarto.getCapacidadeMaxima());
+        if (quarto.getId() == null && quartoRepository.existsByNumeroIgnoreCase(quarto.getNumero())) {
+            throw new RegistroDuplicadoException("Já existe um quarto com este número.");
+        }
         return repositorio.save(quarto);
     }
 
     public Quarto atualizar(Long id, Quarto quartoAtualizado) {
         validarCapacidade(quartoAtualizado.getCapacidadeMaxima());
         Quarto quartoExistente = buscarPorId(id);
+        if (quartoRepository.existsByNumeroIgnoreCaseAndIdNot(quartoAtualizado.getNumero(), id)) {
+            throw new RegistroDuplicadoException("Já existe um quarto com este número.");
+        }
         quartoExistente.setNumero(quartoAtualizado.getNumero());
         quartoExistente.setAndar(quartoAtualizado.getAndar());
         quartoExistente.setCapacidadeMaxima(quartoAtualizado.getCapacidadeMaxima());

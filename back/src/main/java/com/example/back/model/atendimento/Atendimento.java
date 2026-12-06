@@ -6,6 +6,7 @@ import com.example.back.model.profissional.Profissional;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -25,14 +26,20 @@ public abstract class Atendimento {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotNull(message = "Informe a data do atendimento.")
     private LocalDate data;
+
+    @NotNull(message = "Informe o horário do atendimento.")
     private LocalTime horario;
+
     private String observacoes;
 
+    @NotNull(message = "Informe o paciente.")
     @ManyToOne
     @JoinColumn(name = "paciente_id")
     private Paciente paciente;
 
+    @NotNull(message = "Informe o profissional responsável.")
     @ManyToOne
     @JoinColumn(name = "profissional_id")
     private Profissional profissionalResponsavel;

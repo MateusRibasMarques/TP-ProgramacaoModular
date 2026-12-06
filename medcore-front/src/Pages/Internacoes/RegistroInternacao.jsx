@@ -12,16 +12,7 @@ import { listarProfissionais } from "../../services/profissionais";
 import { useCarregar } from "../../services/useCarregar";
 import { formatData, hoje } from "../../services/datas";
 import styles from "./RegistroInternacao.module.css";
-
-function Campo({ label, erro, children }) {
-  return (
-    <label className={styles.campo}>
-      <span className={styles.label}>{label}</span>
-      {children}
-      {erro && <span className={styles.erro}>{erro}</span>}
-    </label>
-  );
-}
+import Campo from "../../Components/Campo/Campo";
 
 function carregarOpcoes() {
   return Promise.all([

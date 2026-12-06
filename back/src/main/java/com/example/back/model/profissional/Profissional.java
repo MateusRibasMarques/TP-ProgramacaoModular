@@ -4,6 +4,8 @@ import com.example.back.model.atendimento.Atendimento;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 
 @Entity
 @Inheritance(strategy = InheritanceType.JOINED)
@@ -19,9 +21,16 @@ public abstract class Profissional {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "Informe o nome do profissional.")
     private String nome;
+
+    @NotBlank(message = "Informe o registro profissional.")
+    @Column(unique = true)
     private String registroProfissional;
+
     private String telefone;
+
+    @Email(message = "Informe um e-mail válido.")
     private String email;
 
     public Profissional() {

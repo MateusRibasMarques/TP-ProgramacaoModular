@@ -2,10 +2,12 @@ package com.example.back.model.profissional;
 
 import com.example.back.util.Textos;
 import jakarta.persistence.Entity;
+import jakarta.validation.constraints.NotBlank;
 
 @Entity
 public class MedicoEspecialista extends Profissional {
 
+    @NotBlank(message = "Informe a especialidade do médico especialista.")
     private String especialidade;
 
     public MedicoEspecialista() {

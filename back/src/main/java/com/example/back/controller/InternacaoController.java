@@ -2,6 +2,7 @@ package com.example.back.controller;
 
 import com.example.back.model.internacao.Internacao;
 import com.example.back.service.InternacaoService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -30,7 +31,7 @@ public class InternacaoController {
     }
 
     @PostMapping
-    public ResponseEntity<Internacao> registrarInternacao(@RequestBody Internacao internacao) {
+    public ResponseEntity<Internacao> registrarInternacao(@Valid @RequestBody Internacao internacao) {
         return ResponseEntity.status(HttpStatus.CREATED).body(internacaoService.registrarInternacao(internacao));
     }
 

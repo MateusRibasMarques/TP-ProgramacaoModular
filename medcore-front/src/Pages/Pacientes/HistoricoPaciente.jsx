@@ -7,12 +7,7 @@ import { listarInternacoesDoPaciente } from '../../services/internacoes';
 import { useCarregar } from '../../services/useCarregar';
 import { formatData, hoje } from '../../services/datas';
 import styles from './HistoricoPaciente.module.css';
-
-function iniciais(nome) {
-  const partes = nome.trim().split(/\s+/);
-  if (!partes[0]) return '';
-  return (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
-}
+import { iniciais } from '../../utils/texto';
 
 function idade(dataNascimento) {
   if (!dataNascimento) return null;

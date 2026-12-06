@@ -2,6 +2,7 @@ package com.example.back.service;
 
 import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.exceptions.RecursoEmUsoException;
+import com.example.back.exceptions.RegistroDuplicadoException;
 import com.example.back.model.profissional.Profissional;
 import com.example.back.repository.AtendimentoRepository;
 import com.example.back.repository.InternacaoRepository;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class ProfissionalService extends ServicoCrud<Profissional, Long> {
 
+    private final ProfissionalRepository profissionalRepository;
     private final AtendimentoRepository atendimentoRepository;
     private final InternacaoRepository internacaoRepository;
 
@@ -18,12 +20,16 @@ public class ProfissionalService extends ServicoCrud<Profissional, Long> {
             AtendimentoRepository atendimentoRepository,
             InternacaoRepository internacaoRepository) {
         super(profissionalRepository, "Profissional não encontrado.");
+        this.profissionalRepository = profissionalRepository;
         this.atendimentoRepository = atendimentoRepository;
         this.internacaoRepository = internacaoRepository;
     }
 
     public Profissional salvar(Profissional profissional) {
         profissional.setId(null);
+        if (profissionalRepository.existsByRegistroProfissionalIgnoreCase(profissional.getRegistroProfissional())) {
+            throw new RegistroDuplicadoException("Já existe um profissional com este registro profissional.");
+        }
         return repositorio.save(profissional);
     }
 
@@ -32,6 +38,11 @@ public class ProfissionalService extends ServicoCrud<Profissional, Long> {
 
         if (!existente.getClass().equals(dados.getClass())) {
             throw new DadosInvalidosException("Não é possível alterar o tipo do profissional.");
+        }
+
+        if (profissionalRepository.existsByRegistroProfissionalIgnoreCaseAndIdNot(
+                dados.getRegistroProfissional(), id)) {
+            throw new RegistroDuplicadoException("Já existe um profissional com este registro profissional.");
         }
 
         existente.atualizarCom(dados);

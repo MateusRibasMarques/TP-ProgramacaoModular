@@ -7,6 +7,7 @@ import { listarProfissionais } from "../../services/profissionais";
 import { useCarregar } from "../../services/useCarregar";
 import { hoje } from "../../services/datas";
 import styles from "./AgendamentoConsulta.module.css";
+import Campo from "../../Components/Campo/Campo";
 
 const vazio = {
     modalidade: "CONSULTA_ROTINA",
@@ -23,16 +24,6 @@ const vazio = {
     observacoesPreOperatorias: "",
     observacoes: ""
 };
-
-function Campo({ label, erro, children }) {
-    return (
-        <label className={styles.campo}>
-            <span className={styles.label}>{label}</span>
-            {children}
-            {erro && <span className={styles.erro}>{erro}</span>}
-        </label>
-    );
-}
 
 function carregarOpcoes() {
     return Promise.all([listarPacientesBasico(), listarProfissionais()]).then(
