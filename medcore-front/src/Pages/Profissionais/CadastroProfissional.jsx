@@ -1,60 +1,35 @@
 import React, { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Layout from "../../Components/Layout/Layout";
+import {
+  buscarProfissional,
+  criarProfissional,
+  atualizarProfissional,
+  tiposProfissional,
+} from "../../services/profissionais";
+import { useCarregar } from "../../services/useCarregar";
 import styles from "./CadastroProfissional.module.css";
 
-const KEY = "clinicavida:profissionais";
-
-const seed = [
-  { id: 1, nome: "Dr. Ricardo Menezes", cpf: "111.222.333-44", dataNascimento: "1979-04-12", telefone: "(31) 99811-2233", email: "ricardo.menezes@clinicavida.com", conselho: "CRM", uf: "MG", numero: "48213", especialidade: "Cardiologia", situacao: "Ativo" },
-  { id: 2, nome: "Dra. Paula Andrade", cpf: "222.333.444-55", dataNascimento: "1983-09-30", telefone: "(31) 99722-3344", email: "paula.andrade@clinicavida.com", conselho: "CRM", uf: "MG", numero: "39871", especialidade: "Clínica geral", situacao: "Ativo" },
-  { id: 3, nome: "Dra. Lúcia Prado", cpf: "333.444.555-66", dataNascimento: "1986-01-18", telefone: "(31) 99633-4455", email: "lucia.prado@clinicavida.com", conselho: "CRM", uf: "MG", numero: "52044", especialidade: "Dermatologia", situacao: "Ativo" },
-  { id: 4, nome: "Dr. Henrique Tavares", cpf: "444.555.666-77", dataNascimento: "1975-07-05", telefone: "(31) 99544-5566", email: "henrique.tavares@clinicavida.com", conselho: "CRM", uf: "MG", numero: "41567", especialidade: "Cirurgia geral", situacao: "Ativo" },
-  { id: 5, nome: "Dra. Camila Rocha", cpf: "555.666.777-88", dataNascimento: "1990-11-22", telefone: "(31) 99455-6677", email: "camila.rocha@clinicavida.com", conselho: "CRM", uf: "MG", numero: "60318", especialidade: "Pediatria", situacao: "Ativo" },
-  { id: 6, nome: "Dr. Bruno Teixeira", cpf: "666.777.888-99", dataNascimento: "1981-03-09", telefone: "(31) 99366-7788", email: "bruno.teixeira@clinicavida.com", conselho: "CRM", uf: "MG", numero: "57702", especialidade: "Ortopedia", situacao: "Inativo" },
-];
-
-const especialidades = [
+const sugestoesEspecialidade = [
   "Cardiologia",
-  "Clínica geral",
   "Dermatologia",
-  "Cirurgia geral",
   "Pediatria",
   "Ortopedia",
   "Ginecologia",
   "Neurologia",
 ];
 
-const conselhos = ["CRM", "COREN", "CRO", "CREFITO", "CRP"];
-const ufs = ["MG", "SP", "RJ", "ES", "BA", "GO", "DF", "PR", "RS", "SC"];
+const sugestoesAreaCirurgica = ["Cardíaca", "Ortopédica", "Neurológica", "Geral", "Plástica"];
 
 const vazio = {
   nome: "",
-  cpf: "",
-  dataNascimento: "",
   telefone: "",
   email: "",
-  conselho: "CRM",
-  uf: "MG",
-  numero: "",
+  registro: "",
+  tipo: "CLINICO_GERAL",
   especialidade: "",
-  situacao: "Ativo",
+  areaCirurgica: "",
 };
-
-function carregar() {
-  const bruto = localStorage.getItem(KEY);
-  if (bruto) return JSON.parse(bruto);
-  localStorage.setItem(KEY, JSON.stringify(seed));
-  return seed;
-}
-
-function maskCpf(v) {
-  const n = v.replace(/\D/g, "").slice(0, 11);
-  return n
-    .replace(/(\d{3})(\d)/, "$1.$2")
-    .replace(/(\d{3})(\d)/, "$1.$2")
-    .replace(/(\d{3})(\d{1,2})$/, "$1-$2");
-}
 
 function maskTelefone(v) {
   const n = v.replace(/\D/g, "").slice(0, 11);
@@ -74,17 +49,14 @@ function Campo({ label, erro, children }) {
   );
 }
 
-export default function CadastroProfissional() {
+function FormularioProfissional({ id, inicial }) {
   const navigate = useNavigate();
-  const { id } = useParams();
   const editando = Boolean(id);
 
-  const [form, setForm] = useState(() => {
-    if (!editando) return vazio;
-    const achado = carregar().find((p) => String(p.id) === String(id));
-    return achado ? { ...achado } : vazio;
-  });
+  const [form, setForm] = useState(() => (inicial ? { ...vazio, ...inicial } : vazio));
   const [erros, setErros] = useState({});
+  const [erroApi, setErroApi] = useState("");
+  const [salvando, setSalvando] = useState(false);
 
   function alterar(campo, valor) {
     setForm((f) => ({ ...f, [campo]: valor }));
@@ -94,29 +66,37 @@ export default function CadastroProfissional() {
   function validar() {
     const e = {};
     if (form.nome.trim().length < 5) e.nome = "Informe o nome completo";
-    if (form.cpf.length !== 14) e.cpf = "CPF inválido";
-    if (!form.dataNascimento) e.dataNascimento = "Informe a data";
     if (form.telefone.length < 14) e.telefone = "Telefone inválido";
     if (!/^\S+@\S+\.\S+$/.test(form.email)) e.email = "E-mail inválido";
-    if (!form.numero.trim()) e.numero = "Informe o número";
-    if (!form.especialidade) e.especialidade = "Selecione a especialidade";
+    if (!form.registro.trim()) e.registro = "Informe o registro profissional";
+    if (form.tipo === "ESPECIALISTA" && !form.especialidade.trim())
+      e.especialidade = "Informe a especialidade";
+    if (form.tipo === "CIRURGIAO" && !form.areaCirurgica.trim())
+      e.areaCirurgica = "Informe a área de atuação cirúrgica";
     setErros(e);
     return Object.keys(e).length === 0;
   }
 
-  function salvar(ev) {
+  async function salvar(ev) {
     ev.preventDefault();
     if (!validar()) return;
-    const lista = carregar();
-    let nova;
-    if (editando) {
-      nova = lista.map((p) => (String(p.id) === String(id) ? { ...form, id: p.id } : p));
-    } else {
-      const proximo = Math.max(0, ...lista.map((p) => p.id)) + 1;
-      nova = [...lista, { ...form, id: proximo }];
+    setSalvando(true);
+    setErroApi("");
+    const dados = {
+      ...form,
+      nome: form.nome.trim(),
+      registro: form.registro.trim(),
+      especialidade: form.especialidade.trim(),
+      areaCirurgica: form.areaCirurgica.trim(),
+    };
+    try {
+      if (editando) await atualizarProfissional(id, dados);
+      else await criarProfissional(dados);
+      navigate("/profissionais");
+    } catch (e) {
+      setErroApi(e.message);
+      setSalvando(false);
     }
-    localStorage.setItem(KEY, JSON.stringify(nova));
-    navigate("/profissionais");
   }
 
   return (
@@ -158,22 +138,6 @@ export default function CadastroProfissional() {
                 />
               </Campo>
             </div>
-            <Campo label="CPF" erro={erros.cpf}>
-              <input
-                className={styles.input}
-                value={form.cpf}
-                onChange={(e) => alterar("cpf", maskCpf(e.target.value))}
-                placeholder="000.000.000-00"
-              />
-            </Campo>
-            <Campo label="Data de nascimento" erro={erros.dataNascimento}>
-              <input
-                type="date"
-                className={styles.input}
-                value={form.dataNascimento}
-                onChange={(e) => alterar("dataNascimento", e.target.value)}
-              />
-            </Campo>
             <Campo label="Telefone" erro={erros.telefone}>
               <input
                 className={styles.input}
@@ -194,65 +158,63 @@ export default function CadastroProfissional() {
 
           <div className={styles.cardHead}>Dados profissionais</div>
           <div className={styles.grid}>
-            <Campo label="Conselho">
-              <select
-                className={styles.input}
-                value={form.conselho}
-                onChange={(e) => alterar("conselho", e.target.value)}
-              >
-                {conselhos.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </Campo>
-            <Campo label="UF">
-              <select
-                className={styles.input}
-                value={form.uf}
-                onChange={(e) => alterar("uf", e.target.value)}
-              >
-                {ufs.map((u) => (
-                  <option key={u} value={u}>
-                    {u}
-                  </option>
-                ))}
-              </select>
-            </Campo>
-            <Campo label="Número do registro" erro={erros.numero}>
+            <Campo label="Registro profissional" erro={erros.registro}>
               <input
                 className={styles.input}
-                value={form.numero}
-                onChange={(e) => alterar("numero", e.target.value.replace(/\D/g, ""))}
-                placeholder="Ex.: 48213"
+                value={form.registro}
+                onChange={(e) => alterar("registro", e.target.value)}
+                placeholder="Ex.: CRM-MG 48213"
               />
             </Campo>
-            <Campo label="Especialidade" erro={erros.especialidade}>
+            <Campo label="Tipo de profissional">
               <select
                 className={styles.input}
-                value={form.especialidade}
-                onChange={(e) => alterar("especialidade", e.target.value)}
+                value={form.tipo}
+                disabled={editando}
+                onChange={(e) => alterar("tipo", e.target.value)}
               >
-                <option value="">Selecione</option>
-                {especialidades.map((e) => (
-                  <option key={e} value={e}>
-                    {e}
+                {tiposProfissional.map((t) => (
+                  <option key={t.valor} value={t.valor}>
+                    {t.rotulo}
                   </option>
                 ))}
               </select>
             </Campo>
-            <Campo label="Situação">
-              <select
-                className={styles.input}
-                value={form.situacao}
-                onChange={(e) => alterar("situacao", e.target.value)}
-              >
-                <option value="Ativo">Ativo</option>
-                <option value="Inativo">Inativo</option>
-              </select>
-            </Campo>
+            {form.tipo === "ESPECIALISTA" && (
+              <Campo label="Especialidade" erro={erros.especialidade}>
+                <input
+                  className={styles.input}
+                  list="lista-especialidades"
+                  value={form.especialidade}
+                  onChange={(e) => alterar("especialidade", e.target.value)}
+                  placeholder="Ex.: Cardiologia"
+                />
+                <datalist id="lista-especialidades">
+                  {sugestoesEspecialidade.map((s) => (
+                    <option key={s} value={s} />
+                  ))}
+                </datalist>
+              </Campo>
+            )}
+            {form.tipo === "CIRURGIAO" && (
+              <Campo label="Área de atuação cirúrgica" erro={erros.areaCirurgica}>
+                <input
+                  className={styles.input}
+                  list="lista-areas-cirurgicas"
+                  value={form.areaCirurgica}
+                  onChange={(e) => alterar("areaCirurgica", e.target.value)}
+                  placeholder="Ex.: Cardíaca"
+                />
+                <datalist id="lista-areas-cirurgicas">
+                  {sugestoesAreaCirurgica.map((s) => (
+                    <option key={s} value={s} />
+                  ))}
+                </datalist>
+              </Campo>
+            )}
           </div>
+
+          {erroApi && <div className={styles.erro}>{erroApi}</div>}
 
           <div className={styles.rodape}>
             <button
@@ -262,7 +224,7 @@ export default function CadastroProfissional() {
             >
               Cancelar
             </button>
-            <button type="submit" className={styles.btnPrimary}>
+            <button type="submit" className={styles.btnPrimary} disabled={salvando}>
               {editando ? "Salvar alterações" : "Cadastrar profissional"}
             </button>
           </div>
@@ -270,4 +232,28 @@ export default function CadastroProfissional() {
       </div>
     </Layout>
   );
+}
+
+export default function CadastroProfissional() {
+  const { id } = useParams();
+  const carregarDados = React.useCallback(
+    async () => (id ? await buscarProfissional(id) : null),
+    [id]
+  );
+  const { dados, carregando, erro } = useCarregar(carregarDados);
+
+  if (carregando || erro) {
+    return (
+      <Layout>
+        <div className={styles.page}>
+          <p className={styles.sub}>
+            {carregando ? "Carregando..." : `Não foi possível carregar o profissional: ${erro}`}
+          </p>
+          <Link to="/profissionais">‹ Voltar para profissionais</Link>
+        </div>
+      </Layout>
+    );
+  }
+
+  return <FormularioProfissional id={id} inicial={dados} />;
 }
