@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import styles from "./Layout.module.css";
 
 const menu = [
@@ -49,6 +49,8 @@ function menuInicial() {
 
 export default function Layout({ children }) {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const [termoBusca, setTermoBusca] = useState("");
   const [menuAberto, setMenuAberto] = useState(menuInicial);
 
   function alternarMenu() {
@@ -61,6 +63,13 @@ export default function Layout({ children }) {
         // Preferência apenas visual; segue sem salvar.
       }
     }
+  }
+
+  function buscarPaciente(ev) {
+    ev.preventDefault();
+    const termo = termoBusca.trim();
+    navigate(termo ? `/pacientes?busca=${encodeURIComponent(termo)}` : "/pacientes");
+    fecharNoMobile();
   }
 
   function fecharNoMobile() {
@@ -84,13 +93,49 @@ export default function Layout({ children }) {
             <span />
           </button>
           <Link to="/pacientes" className={styles.logo}>
-            <span className={styles.logoIcon}>+</span>
+            <span className={styles.logoIcon}>
+              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5 6.5 5c2 0 3.5 1.2 5.5 3.2C14 6.2 15.5 5 17.5 5 21 5 22.8 8.6 21.5 11.8 19.5 16.4 12 21 12 21z"
+                  fill="#1352b4"
+                />
+                <polyline
+                  points="5,12.5 9,12.5 10.6,9.2 13.2,15.4 14.8,12.5 19,12.5"
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
             <span>ClínicaVida</span>
           </Link>
-          <input
-            className={styles.busca}
-            placeholder="Buscar paciente, CPF ou prontuário"
-          />
+          <form className={styles.buscaForm} onSubmit={buscarPaciente} role="search">
+            <input
+              className={styles.busca}
+              placeholder="Buscar paciente, CPF ou prontuário"
+              aria-label="Buscar paciente, CPF ou prontuário"
+              value={termoBusca}
+              onChange={(e) => setTermoBusca(e.target.value)}
+            />
+            <button type="submit" className={styles.btnBusca} aria-label="Buscar" title="Buscar">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <line x1="16.5" y1="16.5" x2="21" y2="21" />
+              </svg>
+            </button>
+          </form>
         </div>
         <div className={styles.user}>
           <div className={styles.userInfo}>

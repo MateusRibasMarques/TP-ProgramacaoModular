@@ -1,19 +1,18 @@
 .app {
   min-height: 100vh;
   background: #ffffff;
-  color: #1f2d26;
-  font-family: Inter, "Segoe UI", system-ui, sans-serif;
-  border-top: 3px solid #166534;
+  color: #1b2b42;
+  font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
 }
 
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 52px;
+  height: 60px;
   padding: 0 24px;
-  border-bottom: 1px solid #e3ece6;
-  background: #ffffff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: #0c2340;
 }
 
 .left {
@@ -25,10 +24,11 @@
 .logo {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #14231b;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #ffffff;
   text-decoration: none;
 }
 
@@ -36,110 +36,145 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  background: #166534;
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 700;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.buscaForm {
+  position: relative;
+  display: flex;
+  align-items: center;
 }
 
 .busca {
-  width: 280px;
-  padding: 8px 10px;
-  border: 1px solid #e3ece6;
+  width: 300px;
+  padding: 9px 40px 9px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 6px;
-  background: #f4f9f6;
-  font-size: 11px;
-  color: #1f2d26;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 13px;
+  color: #ffffff;
   outline: none;
 }
 
+.busca::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+
 .busca:focus {
-  border-color: #166534;
+  border-color: #8fb6f0;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.btnBusca {
+  position: absolute;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #d6e4f7;
+  cursor: pointer;
+}
+
+.btnBusca:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.btnBusca:focus-visible {
+  outline: 2px solid #8fb6f0;
+  outline-offset: 0;
 }
 
 .user {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .userInfo {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .userInfo strong {
-  font-size: 11px;
-  color: #14231b;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
 }
 
 .userInfo span {
-  font-size: 9px;
-  color: #6b7d73;
+  font-size: 12px;
+  color: #9db7dc;
 }
 
 .avatar {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: #166534;
-  color: #ffffff;
-  font-size: 10px;
+  background: #e6f0fc;
+  color: #0c2340;
+  font-size: 12px;
   font-weight: 700;
 }
 
 .body {
   display: flex;
-  min-height: calc(100vh - 55px);
+  min-height: calc(100vh - 60px);
 }
 
 .sidebar {
-  width: 190px;
+  width: 236px;
   flex-shrink: 0;
-  padding: 18px 8px;
-  border-right: 1px solid #e3ece6;
-  background: #ffffff;
+  padding: 22px 12px;
+  background: #0c2340;
 }
 
 .bloco {
-  margin-bottom: 18px;
+  margin-bottom: 22px;
 }
 
 .secao {
-  padding: 0 8px 8px;
-  font-size: 9px;
-  letter-spacing: 0.04em;
-  color: #6b7d73;
+  padding: 0 12px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #8fb0db;
 }
 
 .item {
   display: block;
   margin-bottom: 2px;
-  padding: 8px 10px;
+  padding: 9px 12px;
   border-radius: 6px;
-  font-size: 11px;
-  color: #1f2d26;
+  font-size: 14px;
+  color: #d6e4f7;
   text-decoration: none;
   border: 1px solid transparent;
 }
 
 .item:hover {
-  background: #f1f8f3;
+  background: rgba(255, 255, 255, 0.09);
+  color: #ffffff;
 }
 
-.itemAtivo {
-  background: #e3f3e8;
-  border-color: #166534;
-  color: #166534;
-  font-weight: 700;
+.itemAtivo,
+.itemAtivo:hover {
+  background: #ffffff;
+  color: #0c2340;
+  font-weight: 600;
 }
 
 .conteudo {
@@ -151,14 +186,14 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 3px;
-  width: 30px;
-  height: 30px;
+  gap: 4px;
+  width: 34px;
+  height: 34px;
   margin-right: -20px;
-  padding: 0 7px;
-  border: 1px solid #e3ece6;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 6px;
-  background: #ffffff;
+  background: transparent;
   cursor: pointer;
 }
 
@@ -166,12 +201,12 @@
   display: block;
   height: 2px;
   border-radius: 2px;
-  background: #166534;
+  background: #ffffff;
 }
 
 .btnMenu:hover {
-  background: #f1f8f3;
-  border-color: #166534;
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.4);
 }
 
 .sidebar {
@@ -183,7 +218,6 @@
   width: 0;
   padding-left: 0;
   padding-right: 0;
-  border-right: none;
 }
 
 .item {
@@ -194,15 +228,21 @@
   display: none;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
+}
+
 @media (max-width: 860px) {
   .sidebar {
     position: fixed;
-    top: 55px;
+    top: 60px;
     left: 0;
     bottom: 0;
     z-index: 20;
     overflow-y: auto;
-    box-shadow: 4px 0 16px rgba(20, 35, 27, 0.12);
+    box-shadow: 4px 0 16px rgba(12, 35, 64, 0.3);
   }
   .sidebarFechada {
     box-shadow: none;
@@ -210,9 +250,9 @@
   .fundoMenu {
     display: block;
     position: fixed;
-    inset: 55px 0 0 0;
+    inset: 60px 0 0 0;
     z-index: 10;
-    background: rgba(20, 35, 27, 0.25);
+    background: rgba(12, 35, 64, 0.35);
   }
   .busca {
     width: 160px;
@@ -220,7 +260,7 @@
 }
 
 @media (max-width: 560px) {
-  .busca,
+  .buscaForm,
   .userInfo {
     display: none;
   }

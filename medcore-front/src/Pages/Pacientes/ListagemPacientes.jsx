@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Layout from '../../Components/Layout/Layout';
 import { listarPacientes, excluirPaciente } from '../../services/pacientes';
 import { useCarregar } from '../../services/useCarregar';
@@ -20,10 +20,16 @@ function iniciais(nome) {
 }
 
 export default function ListagemPacientes() {
+  const [params] = useSearchParams();
+  const termoInicial = params.get('busca') ?? '';
+  return <PainelPacientes key={termoInicial} buscaInicial={termoInicial} />;
+}
+
+function PainelPacientes({ buscaInicial }) {
   const navigate = useNavigate();
   const { dados, carregando, erro, recarregar } = useCarregar(listarPacientes);
   const [aba, setAba] = useState('Todos');
-  const [busca, setBusca] = useState('');
+  const [busca, setBusca] = useState(buscaInicial);
 
   const lista = dados?.pacientes ?? [];
 
