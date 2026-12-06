@@ -12,7 +12,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -57,5 +61,38 @@ class QuartoServiceTest {
         quarto.removerPaciente();
 
         assertEquals(List.of(quarto), quartoService.listarDisponiveis());
+    }
+
+    @Test
+    void naoDeveSalvarQuartoSemCapacidade() {
+        Quarto quarto = new Quarto("101", "1", null, TipoQuarto.ENFERMARIA);
+
+        assertThrows(IllegalArgumentException.class, () -> quartoService.salvar(quarto));
+        verify(quartoRepository, never()).save(any());
+    }
+
+    @Test
+    void naoDeveSalvarQuartoComCapacidadeZeroOuNegativa() {
+        assertThrows(IllegalArgumentException.class,
+                () -> quartoService.salvar(new Quarto("101", "1", 0, TipoQuarto.UTI)));
+        assertThrows(IllegalArgumentException.class,
+                () -> quartoService.salvar(new Quarto("102", "1", -2, TipoQuarto.UTI)));
+        verify(quartoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveSalvarQuartoComCapacidadeValida() {
+        Quarto quarto = new Quarto("101", "1", 1, TipoQuarto.UTI);
+        when(quartoRepository.save(quarto)).thenReturn(quarto);
+
+        assertEquals(quarto, quartoService.salvar(quarto));
+    }
+
+    @Test
+    void naoDeveAtualizarQuartoParaCapacidadeInvalida() {
+        Quarto dados = new Quarto("101", "1", 0, TipoQuarto.UTI);
+
+        assertThrows(IllegalArgumentException.class, () -> quartoService.atualizar(1L, dados));
+        verify(quartoRepository, never()).save(any());
     }
 }

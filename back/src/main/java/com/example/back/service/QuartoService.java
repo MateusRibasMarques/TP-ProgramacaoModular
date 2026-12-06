@@ -32,10 +32,12 @@ public class QuartoService {
     }
 
     public Quarto salvar(Quarto quarto) {
+        validarCapacidade(quarto.getCapacidadeMaxima());
         return quartoRepository.save(quarto);
     }
 
     public Quarto atualizar(Long id, Quarto quartoAtualizado) {
+        validarCapacidade(quartoAtualizado.getCapacidadeMaxima());
         Quarto quartoExistente = buscarPorId(id);
         quartoExistente.setNumero(quartoAtualizado.getNumero());
         quartoExistente.setAndar(quartoAtualizado.getAndar());
@@ -44,6 +46,12 @@ public class QuartoService {
         // Não atualizamos a ocupação atual ou situação diretamente aqui para proteger a regra de negócio
         
         return quartoRepository.save(quartoExistente);
+    }
+
+    private void validarCapacidade(Integer capacidade) {
+        if (capacidade == null || capacidade < 1) {
+            throw new IllegalArgumentException("A capacidade do quarto deve ser de pelo menos 1 leito.");
+        }
     }
 
     public void excluir(Long id) {
