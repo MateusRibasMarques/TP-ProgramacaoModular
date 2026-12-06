@@ -1,10 +1,13 @@
 
 package com.example.back.service;
 
+import com.example.back.exceptions.TransicaoInvalidaException;
+import com.example.back.exceptions.PacienteJaInternadoException;
+import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.enums.StatusInternacao;
 import com.example.back.enums.StatusQuarto;
 import com.example.back.enums.TipoQuarto;
-import com.example.back.exeptions.QuartoSemVagasException;
+import com.example.back.exceptions.QuartoSemVagasException;
 import com.example.back.model.internacao.Internacao;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
@@ -91,7 +94,7 @@ class InternacaoServiceTest {
         when(internacaoRepository.existsByPaciente_IdAndStatus(
                 1L, StatusInternacao.ATIVA)).thenReturn(true);
 
-        assertThrows(IllegalStateException.class, () -> {
+        assertThrows(PacienteJaInternadoException.class, () -> {
             internacaoService.registrarInternacao(internacao);
         });
 
@@ -154,7 +157,7 @@ class InternacaoServiceTest {
         when(internacaoRepository.findById(1L))
                 .thenReturn(Optional.of(internacao));
 
-        assertThrows(IllegalStateException.class, () -> {
+        assertThrows(TransicaoInvalidaException.class, () -> {
             internacaoService.registrarAlta(1L, LocalDate.now());
         });
 
@@ -166,7 +169,7 @@ class InternacaoServiceTest {
     void deveExigirQuartoNaInternacao() {
         internacao.setQuarto(null);
 
-        assertThrows(IllegalArgumentException.class, () -> internacaoService.registrarInternacao(internacao));
+        assertThrows(DadosInvalidosException.class, () -> internacaoService.registrarInternacao(internacao));
         verify(internacaoRepository, never()).save(any());
     }
 
@@ -174,7 +177,7 @@ class InternacaoServiceTest {
     void deveExigirPacienteNaInternacao() {
         internacao.setPaciente(null);
 
-        assertThrows(IllegalArgumentException.class, () -> internacaoService.registrarInternacao(internacao));
+        assertThrows(DadosInvalidosException.class, () -> internacaoService.registrarInternacao(internacao));
         verify(internacaoRepository, never()).save(any());
     }
 
@@ -185,7 +188,7 @@ class InternacaoServiceTest {
         internacao.setDataEntrada(LocalDate.of(2026, 12, 10));
         internacao.setDataPrevistaAlta(LocalDate.of(2026, 12, 1));
 
-        assertThrows(IllegalArgumentException.class, () -> internacaoService.registrarInternacao(internacao));
+        assertThrows(DadosInvalidosException.class, () -> internacaoService.registrarInternacao(internacao));
         verify(quartoService, never()).salvar(any());
         verify(internacaoRepository, never()).save(any());
     }
@@ -198,7 +201,7 @@ class InternacaoServiceTest {
         internacao.setDataEntrada(LocalDate.of(2026, 12, 10));
         when(internacaoRepository.findById(1L)).thenReturn(Optional.of(internacao));
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(DadosInvalidosException.class,
                 () -> internacaoService.registrarAlta(1L, LocalDate.of(2026, 12, 1)));
         assertEquals(1, quarto.getOcupacaoAtual());
         verify(quartoService, never()).salvar(any());
@@ -211,7 +214,7 @@ class InternacaoServiceTest {
         internacao.setStatus(StatusInternacao.ATIVA);
         when(internacaoRepository.findById(1L)).thenReturn(Optional.of(internacao));
 
-        assertThrows(IllegalArgumentException.class, () -> internacaoService.registrarAlta(1L, null));
+        assertThrows(DadosInvalidosException.class, () -> internacaoService.registrarAlta(1L, null));
         verify(internacaoRepository, never()).save(any());
     }
 }

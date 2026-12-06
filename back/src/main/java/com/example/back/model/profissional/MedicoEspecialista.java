@@ -1,6 +1,6 @@
 package com.example.back.model.profissional;
 
-import com.example.back.exeptions.ProfissionalIncompativelException;
+import com.example.back.exceptions.ProfissionalIncompativelException;
 import com.example.back.model.atendimento.Atendimento;
 import com.example.back.model.atendimento.ConsultaEspecializada;
 import jakarta.persistence.Entity;

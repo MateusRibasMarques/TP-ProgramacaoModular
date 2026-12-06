@@ -3,7 +3,7 @@ package com.example.back.model.quarto;
 
 import com.example.back.enums.StatusQuarto;
 import com.example.back.enums.TipoQuarto;
-import com.example.back.exeptions.QuartoSemVagasException;
+import com.example.back.exceptions.QuartoSemVagasException;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

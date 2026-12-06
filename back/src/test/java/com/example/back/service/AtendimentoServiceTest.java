@@ -1,7 +1,8 @@
 package com.example.back.service;
 
-import com.example.back.exeptions.AtendimentoIndisponivelException;
-import com.example.back.exeptions.ProfissionalIncompativelException;
+import com.example.back.exceptions.DadosInvalidosException;
+import com.example.back.exceptions.AtendimentoIndisponivelException;
+import com.example.back.exceptions.ProfissionalIncompativelException;
 import com.example.back.model.atendimento.Atendimento;
 import com.example.back.model.atendimento.ConsultaEspecializada;
 import com.example.back.model.atendimento.ConsultaRotina;
@@ -162,7 +163,7 @@ class AtendimentoServiceTest {
     void deveExigirSalaCirurgicaParaProcedimento() {
         prepararBusca(cirurgiaoCardiaco);
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(DadosInvalidosException.class,
                 () -> atendimentoService.salvar(novoProcedimento("Cardíaca", " ")));
 
         verify(atendimentoRepository, never()).save(any());
@@ -237,7 +238,7 @@ class AtendimentoServiceTest {
     void deveExigirPacienteNoAtendimento() {
         ConsultaRotina consulta = new ConsultaRotina(DATA, HORARIO, null, clinicoGeral, null, "Check-up");
 
-        assertThrows(IllegalArgumentException.class, () -> atendimentoService.salvar(consulta));
+        assertThrows(DadosInvalidosException.class, () -> atendimentoService.salvar(consulta));
         verify(atendimentoRepository, never()).save(any());
     }
 
@@ -245,7 +246,7 @@ class AtendimentoServiceTest {
     void deveExigirProfissionalNoAtendimento() {
         ConsultaRotina consulta = new ConsultaRotina(DATA, HORARIO, paciente, null, null, "Check-up");
 
-        assertThrows(IllegalArgumentException.class, () -> atendimentoService.salvar(consulta));
+        assertThrows(DadosInvalidosException.class, () -> atendimentoService.salvar(consulta));
         verify(atendimentoRepository, never()).save(any());
     }
 }

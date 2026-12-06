@@ -38,8 +38,8 @@ function PainelPacientes({ buscaInicial }) {
     try {
       await excluirPaciente(pac.id);
       recarregar();
-    } catch {
-      alert('Não foi possível excluir o paciente. Verifique se ele possui consultas ou internações.');
+    } catch (e) {
+      alert(e.message);
     }
   }
 

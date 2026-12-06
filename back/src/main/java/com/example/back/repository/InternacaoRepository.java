@@ -10,4 +10,10 @@ import org.springframework.stereotype.Repository;
 public interface InternacaoRepository extends JpaRepository<Internacao, Long> {
 
     boolean existsByPaciente_IdAndStatus(Long pacienteId, StatusInternacao status);
+
+    boolean existsByPaciente_Id(Long pacienteId);
+
+    boolean existsByProfissionalResponsavel_Id(Long profissionalId);
+
+    boolean existsByQuarto_Id(Long quartoId);
 }

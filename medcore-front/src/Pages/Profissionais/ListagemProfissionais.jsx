@@ -30,8 +30,8 @@ export default function ListagemProfissionais() {
     try {
       await excluirProfissional(id);
       recarregar();
-    } catch {
-      alert("Não foi possível excluir o profissional. Verifique se ele possui atendimentos ou internações.");
+    } catch (e) {
+      alert(e.message);
     }
   }
 

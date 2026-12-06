@@ -1,13 +1,15 @@
 package com.example.back.service;
 
+import com.example.back.exceptions.TransicaoInvalidaException;
+import com.example.back.exceptions.RecursoNaoEncontradoException;
+import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.enums.StatusConsulta;
-import com.example.back.exeptions.AtendimentoIndisponivelException;
+import com.example.back.exceptions.AtendimentoIndisponivelException;
 import com.example.back.model.atendimento.Atendimento;
 import com.example.back.model.atendimento.Consulta;
 import com.example.back.model.atendimento.ProcedimentoCirurgico;
 import com.example.back.repository.AtendimentoRepository;
 import com.example.back.repository.ProcedimentoCirurgicoRepository;
-import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,17 +39,17 @@ public class AtendimentoService {
 
     public Atendimento buscarPorId(Long id) {
         return atendimentoRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Atendimento não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Atendimento não encontrado."));
     }
 
     @Transactional
     public Atendimento salvar(Atendimento atendimento) {
         if (atendimento.getPaciente() == null || atendimento.getPaciente().getId() == null) {
-            throw new IllegalArgumentException("O atendimento deve estar associado a um paciente.");
+            throw new DadosInvalidosException("O atendimento deve estar associado a um paciente.");
         }
         if (atendimento.getProfissionalResponsavel() == null
                 || atendimento.getProfissionalResponsavel().getId() == null) {
-            throw new IllegalArgumentException("O atendimento deve estar associado a um profissional responsável.");
+            throw new DadosInvalidosException("O atendimento deve estar associado a um profissional responsável.");
         }
 
         atendimento.setPaciente(pacienteService.buscarPorId(atendimento.getPaciente().getId()));
@@ -94,7 +96,7 @@ public class AtendimentoService {
         String sala = procedimento.getSalaCirurgica();
 
         if (sala == null || sala.isBlank()) {
-            throw new IllegalArgumentException("A sala cirúrgica deve ser informada.");
+            throw new DadosInvalidosException("A sala cirúrgica deve ser informada.");
         }
 
         boolean salaReservada = procedimentoCirurgicoRepository.existsBySalaCirurgicaAndDataAndHorario(
@@ -112,17 +114,17 @@ public class AtendimentoService {
         Atendimento atendimento = buscarPorId(id);
         
         if (!(atendimento instanceof Consulta consulta)) {
-            throw new IllegalArgumentException("O atendimento informado não é uma consulta.");
+            throw new DadosInvalidosException("O atendimento informado não é uma consulta.");
         }
 
         StatusConsulta statusAtual = consulta.getSituacao();
 
         if (statusAtual == StatusConsulta.CONCLUIDA || statusAtual == StatusConsulta.CANCELADA) {
-            throw new IllegalStateException("Não é possível alterar o status de uma consulta já concluída ou cancelada.");
+            throw new TransicaoInvalidaException("Não é possível alterar o status de uma consulta já concluída ou cancelada.");
         }
 
         if (statusAtual == StatusConsulta.AGENDADA && novoStatus == StatusConsulta.CONCLUIDA) {
-            throw new IllegalStateException("Uma consulta cancelada ou agendada não pode ser registrada como concluída sem atendimento prévio.");
+            throw new TransicaoInvalidaException("Uma consulta cancelada ou agendada não pode ser registrada como concluída sem atendimento prévio.");
         }
 
         consulta.setSituacao(novoStatus);
@@ -131,7 +133,7 @@ public class AtendimentoService {
 
     public void excluir(Long id) {
         if (!atendimentoRepository.existsById(id)) {
-            throw new EntityNotFoundException("Atendimento não encontrado.");
+            throw new RecursoNaoEncontradoException("Atendimento não encontrado.");
         }
         atendimentoRepository.deleteById(id);
     }

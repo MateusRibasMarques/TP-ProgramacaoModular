@@ -1,5 +1,16 @@
 const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 
+async function lerCorpo(resposta) {
+  const tipo = resposta.headers.get("Content-Type") ?? "";
+  const texto = await resposta.text();
+  if (!texto || !tipo.includes("json")) return null;
+  try {
+    return JSON.parse(texto);
+  } catch {
+    return null;
+  }
+}
+
 export async function requisicao(caminho, { metodo = "GET", corpo } = {}) {
   let resposta;
   try {
@@ -14,8 +25,7 @@ export async function requisicao(caminho, { metodo = "GET", corpo } = {}) {
 
   if (resposta.status === 204) return null;
 
-  const texto = await resposta.text();
-  const dados = texto ? JSON.parse(texto) : null;
+  const dados = await lerCorpo(resposta);
 
   if (!resposta.ok) {
     throw new Error(dados?.erro ?? `Erro ${resposta.status} ao processar a requisição.`);

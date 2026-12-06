@@ -1,5 +1,6 @@
 package com.example.back.service;
 
+import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.enums.PrioridadeAtendimento;
 import com.example.back.enums.StatusConsulta;
 import com.example.back.enums.StatusQuarto;
@@ -88,9 +89,9 @@ class IndicadorServiceTest {
 
     @Test
     void deveRejeitarPeriodoInvalido() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(DadosInvalidosException.class,
                 () -> service.consultasRealizadasNoPeriodo(LocalDate.of(2026, 12, 31), LocalDate.of(2026, 12, 1)));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(DadosInvalidosException.class,
                 () -> service.consultasRealizadasNoPeriodo(null, LocalDate.of(2026, 12, 1)));
     }
 

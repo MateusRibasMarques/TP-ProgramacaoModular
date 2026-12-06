@@ -1,11 +1,14 @@
 
 package com.example.back.service;
 
+import com.example.back.exceptions.TransicaoInvalidaException;
+import com.example.back.exceptions.RecursoNaoEncontradoException;
+import com.example.back.exceptions.PacienteJaInternadoException;
+import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.enums.StatusInternacao;
 import com.example.back.model.internacao.Internacao;
 import com.example.back.model.quarto.Quarto;
 import com.example.back.repository.InternacaoRepository;
-import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,24 +39,24 @@ public class InternacaoService {
 
     public Internacao buscarPorId(Long id) {
         return internacaoRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Internação não encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Internação não encontrada."));
     }
 
     @Transactional
     public Internacao registrarInternacao(Internacao internacao) {
         if (internacao.getPaciente() == null || internacao.getPaciente().getId() == null) {
-            throw new IllegalArgumentException("A internação deve estar associada a um paciente.");
+            throw new DadosInvalidosException("A internação deve estar associada a um paciente.");
         }
         if (internacao.getProfissionalResponsavel() == null
                 || internacao.getProfissionalResponsavel().getId() == null) {
-            throw new IllegalArgumentException("A internação deve estar associada a um profissional responsável.");
+            throw new DadosInvalidosException("A internação deve estar associada a um profissional responsável.");
         }
         if (internacao.getQuarto() == null || internacao.getQuarto().getId() == null) {
-            throw new IllegalArgumentException("A internação deve estar associada a um quarto.");
+            throw new DadosInvalidosException("A internação deve estar associada a um quarto.");
         }
         if (internacao.getDataEntrada() != null && internacao.getDataPrevistaAlta() != null
                 && internacao.getDataPrevistaAlta().isBefore(internacao.getDataEntrada())) {
-            throw new IllegalArgumentException("A previsão de alta não pode ser anterior à data de entrada.");
+            throw new DadosInvalidosException("A previsão de alta não pode ser anterior à data de entrada.");
         }
 
         internacao.setPaciente(pacienteService.buscarPorId(internacao.getPaciente().getId()));
@@ -64,7 +67,7 @@ public class InternacaoService {
                 internacao.getPaciente().getId(), StatusInternacao.ATIVA);
 
         if (possuiInternacaoAtiva) {
-            throw new IllegalStateException("O paciente já possui uma internação ativa.");
+            throw new PacienteJaInternadoException("O paciente já possui uma internação ativa.");
         }
 
         Quarto quarto = quartoService.buscarPorId(internacao.getQuarto().getId());
@@ -82,14 +85,14 @@ public class InternacaoService {
         Internacao internacao = buscarPorId(id);
 
         if (internacao.getStatus() == StatusInternacao.ALTA_REGISTRADA) {
-            throw new IllegalStateException("Esta internação já possui alta registrada.");
+            throw new TransicaoInvalidaException("Esta internação já possui alta registrada.");
         }
 
         if (dataEfetivaAlta == null) {
-            throw new IllegalArgumentException("Informe a data da alta.");
+            throw new DadosInvalidosException("Informe a data da alta.");
         }
         if (internacao.getDataEntrada() != null && dataEfetivaAlta.isBefore(internacao.getDataEntrada())) {
-            throw new IllegalArgumentException("A data da alta não pode ser anterior à data de entrada.");
+            throw new DadosInvalidosException("A data da alta não pode ser anterior à data de entrada.");
         }
 
         internacao.setStatus(StatusInternacao.ALTA_REGISTRADA);

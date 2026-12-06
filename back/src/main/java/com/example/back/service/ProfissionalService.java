@@ -1,10 +1,14 @@
 package com.example.back.service;
 
+import com.example.back.exceptions.RecursoNaoEncontradoException;
+import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.model.profissional.Cirurgiao;
 import com.example.back.model.profissional.MedicoEspecialista;
 import com.example.back.model.profissional.Profissional;
+import com.example.back.exceptions.RecursoEmUsoException;
+import com.example.back.repository.AtendimentoRepository;
+import com.example.back.repository.InternacaoRepository;
 import com.example.back.repository.ProfissionalRepository;
-import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 import java.util.List;
 
@@ -12,9 +16,15 @@ import java.util.List;
 public class ProfissionalService {
 
     private final ProfissionalRepository profissionalRepository;
+    private final AtendimentoRepository atendimentoRepository;
+    private final InternacaoRepository internacaoRepository;
 
-    public ProfissionalService(ProfissionalRepository profissionalRepository) {
+    public ProfissionalService(ProfissionalRepository profissionalRepository,
+            AtendimentoRepository atendimentoRepository,
+            InternacaoRepository internacaoRepository) {
         this.profissionalRepository = profissionalRepository;
+        this.atendimentoRepository = atendimentoRepository;
+        this.internacaoRepository = internacaoRepository;
     }
 
     public List<Profissional> listarTodos() {
@@ -23,7 +33,7 @@ public class ProfissionalService {
 
     public Profissional buscarPorId(Long id) {
         return profissionalRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException(
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
                         "Profissional não encontrado."
                 ));
     }
@@ -36,7 +46,7 @@ public class ProfissionalService {
         Profissional existente = buscarPorId(id);
 
         if (!existente.getClass().equals(dados.getClass())) {
-            throw new IllegalArgumentException("Não é possível alterar o tipo do profissional.");
+            throw new DadosInvalidosException("Não é possível alterar o tipo do profissional.");
         }
 
         existente.setNome(dados.getNome());
@@ -55,7 +65,12 @@ public class ProfissionalService {
 
     public void excluir(Long id) {
         if (!profissionalRepository.existsById(id)) {
-            throw new EntityNotFoundException("Profissional não encontrado.");
+            throw new RecursoNaoEncontradoException("Profissional não encontrado.");
+        }
+        if (atendimentoRepository.existsByProfissionalResponsavelId(id)
+                || internacaoRepository.existsByProfissionalResponsavel_Id(id)) {
+            throw new RecursoEmUsoException(
+                    "O profissional possui atendimentos ou internações registrados e não pode ser excluído.");
         }
 
         profissionalRepository.deleteById(id);

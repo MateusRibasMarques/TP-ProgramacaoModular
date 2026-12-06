@@ -1,5 +1,6 @@
 package com.example.back.model.atendimento;
 
+import com.example.back.exceptions.TransicaoInvalidaException;
 import com.example.back.enums.StatusProcedimento;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
@@ -49,7 +50,7 @@ public class ProcedimentoCirurgico extends Atendimento {
 
     public void iniciarProcedimento() {
         if (situacao != StatusProcedimento.AGENDADO) {
-            throw new IllegalStateException("Procedimento não está agendado.");
+            throw new TransicaoInvalidaException("Procedimento não está agendado.");
         }
 
         situacao = StatusProcedimento.EM_ANDAMENTO;
@@ -58,7 +59,7 @@ public class ProcedimentoCirurgico extends Atendimento {
 
     public void concluirProcedimento(String observacoesPosOperatorias) {
         if (situacao != StatusProcedimento.EM_ANDAMENTO) {
-            throw new IllegalStateException("Procedimento não foi iniciado.");
+            throw new TransicaoInvalidaException("Procedimento não foi iniciado.");
         }
 
         situacao = StatusProcedimento.CONCLUIDO;
@@ -69,7 +70,7 @@ public class ProcedimentoCirurgico extends Atendimento {
     public void cancelarProcedimento() {
         if (situacao == StatusProcedimento.CONCLUIDO ||
                 situacao == StatusProcedimento.CANCELADO) {
-            throw new IllegalStateException("Não é possível cancelar.");
+            throw new TransicaoInvalidaException("Não é possível cancelar.");
         }
 
         situacao = StatusProcedimento.CANCELADO;

@@ -1,6 +1,7 @@
 
 package com.example.back.model.atendimento;
 
+import com.example.back.exceptions.TransicaoInvalidaException;
 import com.example.back.enums.PrioridadeAtendimento;
 import com.example.back.enums.StatusAtendimentoEmergencia;
 import com.example.back.model.paciente.Paciente;
@@ -43,7 +44,7 @@ public class AtendimentoEmergencia extends Atendimento {
 
     public void iniciarAtendimento() {
         if (situacao != StatusAtendimentoEmergencia.AGUARDANDO_AVALIACAO) {
-            throw new IllegalStateException("Atendimento não está aguardando avaliação.");
+            throw new TransicaoInvalidaException("Atendimento não está aguardando avaliação.");
         }
 
         situacao = StatusAtendimentoEmergencia.EM_ATENDIMENTO;
@@ -51,7 +52,7 @@ public class AtendimentoEmergencia extends Atendimento {
 
     public void concluirAtendimento() {
         if (situacao != StatusAtendimentoEmergencia.EM_ATENDIMENTO) {
-            throw new IllegalStateException("Atendimento não foi iniciado.");
+            throw new TransicaoInvalidaException("Atendimento não foi iniciado.");
         }
 
         situacao = StatusAtendimentoEmergencia.CONCLUIDO;

@@ -1,10 +1,13 @@
 package com.example.back.service;
 
+import com.example.back.exceptions.RecursoNaoEncontradoException;
+import com.example.back.exceptions.RecursoEmUsoException;
+import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.model.quarto.Quarto;
+import com.example.back.repository.InternacaoRepository;
 import com.example.back.repository.QuartoRepository;
 import com.example.back.util.Filtros;
 import com.example.back.util.Operacoes;
-import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -13,9 +16,11 @@ import java.util.List;
 public class QuartoService {
 
     private final QuartoRepository quartoRepository;
+    private final InternacaoRepository internacaoRepository;
 
-    public QuartoService(QuartoRepository quartoRepository) {
+    public QuartoService(QuartoRepository quartoRepository, InternacaoRepository internacaoRepository) {
         this.quartoRepository = quartoRepository;
+        this.internacaoRepository = internacaoRepository;
     }
 
     public List<Quarto> listarTodos() {
@@ -28,7 +33,7 @@ public class QuartoService {
 
     public Quarto buscarPorId(Long id) {
         return quartoRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Quarto não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Quarto não encontrado."));
     }
 
     public Quarto salvar(Quarto quarto) {
@@ -50,14 +55,18 @@ public class QuartoService {
 
     private void validarCapacidade(Integer capacidade) {
         if (capacidade == null || capacidade < 1) {
-            throw new IllegalArgumentException("A capacidade do quarto deve ser de pelo menos 1 leito.");
+            throw new DadosInvalidosException("A capacidade do quarto deve ser de pelo menos 1 leito.");
         }
     }
 
     public void excluir(Long id) {
         Quarto quarto = buscarPorId(id);
         if (quarto.getOcupacaoAtual() > 0) {
-            throw new IllegalStateException("Não é possível excluir um quarto com pacientes internados.");
+            throw new RecursoEmUsoException("Não é possível excluir um quarto com pacientes internados.");
+        }
+        if (internacaoRepository.existsByQuarto_Id(id)) {
+            throw new RecursoEmUsoException(
+                    "O quarto possui histórico de internações e não pode ser excluído.");
         }
         quartoRepository.deleteById(id);
     }

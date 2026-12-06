@@ -1,5 +1,6 @@
 package com.example.back.service;
 
+import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.enums.StatusQuarto;
 import com.example.back.model.atendimento.Atendimento;
 import com.example.back.model.quarto.Quarto;
@@ -26,7 +27,7 @@ public class IndicadorService {
 
     public long consultasRealizadasNoPeriodo(LocalDate inicio, LocalDate fim) {
         if (inicio == null || fim == null || fim.isBefore(inicio)) {
-            throw new IllegalArgumentException("Período inválido: informe início e fim, com fim >= início.");
+            throw new DadosInvalidosException("Período inválido: informe início e fim, com fim >= início.");
         }
         return Operacoes.contar(atendimentoRepository.findAll(), Filtros.consultaRealizadaEntre(inicio, fim));
     }

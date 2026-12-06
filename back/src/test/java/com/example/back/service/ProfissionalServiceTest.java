@@ -1,10 +1,11 @@
 package com.example.back.service;
 
+import com.example.back.exceptions.RecursoNaoEncontradoException;
+import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.model.profissional.Cirurgiao;
 import com.example.back.model.profissional.MedicoClinicoGeral;
 import com.example.back.model.profissional.MedicoEspecialista;
 import com.example.back.repository.ProfissionalRepository;
-import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -59,7 +60,7 @@ class ProfissionalServiceTest {
         Cirurgiao dados = new Cirurgiao("Ana", "CRM-1", "1", "a@x.com", "Cardíaca");
         when(profissionalRepository.findById(1L)).thenReturn(Optional.of(existente));
 
-        assertThrows(IllegalArgumentException.class, () -> service.atualizar(1L, dados));
+        assertThrows(DadosInvalidosException.class, () -> service.atualizar(1L, dados));
         verify(profissionalRepository, never()).save(any());
     }
 
@@ -67,7 +68,7 @@ class ProfissionalServiceTest {
     void deveFalharAoAtualizarProfissionalInexistente() {
         when(profissionalRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundException.class,
+        assertThrows(RecursoNaoEncontradoException.class,
                 () -> service.atualizar(99L, new MedicoClinicoGeral()));
     }
 }

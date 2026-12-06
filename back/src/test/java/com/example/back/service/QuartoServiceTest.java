@@ -1,5 +1,6 @@
 package com.example.back.service;
 
+import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.enums.TipoQuarto;
 import com.example.back.model.quarto.Quarto;
 import com.example.back.repository.QuartoRepository;
@@ -67,15 +68,15 @@ class QuartoServiceTest {
     void naoDeveSalvarQuartoSemCapacidade() {
         Quarto quarto = new Quarto("101", "1", null, TipoQuarto.ENFERMARIA);
 
-        assertThrows(IllegalArgumentException.class, () -> quartoService.salvar(quarto));
+        assertThrows(DadosInvalidosException.class, () -> quartoService.salvar(quarto));
         verify(quartoRepository, never()).save(any());
     }
 
     @Test
     void naoDeveSalvarQuartoComCapacidadeZeroOuNegativa() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(DadosInvalidosException.class,
                 () -> quartoService.salvar(new Quarto("101", "1", 0, TipoQuarto.UTI)));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(DadosInvalidosException.class,
                 () -> quartoService.salvar(new Quarto("102", "1", -2, TipoQuarto.UTI)));
         verify(quartoRepository, never()).save(any());
     }
@@ -92,7 +93,7 @@ class QuartoServiceTest {
     void naoDeveAtualizarQuartoParaCapacidadeInvalida() {
         Quarto dados = new Quarto("101", "1", 0, TipoQuarto.UTI);
 
-        assertThrows(IllegalArgumentException.class, () -> quartoService.atualizar(1L, dados));
+        assertThrows(DadosInvalidosException.class, () -> quartoService.atualizar(1L, dados));
         verify(quartoRepository, never()).save(any());
     }
 }
