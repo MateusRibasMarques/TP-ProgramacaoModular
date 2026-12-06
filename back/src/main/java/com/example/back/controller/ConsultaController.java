@@ -1,6 +1,8 @@
 package com.example.back.controller;
 
 import com.example.back.model.atendimento.Atendimento;
+import com.example.back.model.atendimento.AtendimentoEmergencia;
+import com.example.back.service.AtendimentoConsultaService;
 import com.example.back.service.AtendimentoService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,14 +15,33 @@ import java.util.List;
 public class ConsultaController {
 
     private final AtendimentoService atendimentoService;
+    private final AtendimentoConsultaService consultaService;
 
-    public ConsultaController(AtendimentoService atendimentoService) {
+    public ConsultaController(AtendimentoService atendimentoService, AtendimentoConsultaService consultaService) {
         this.atendimentoService = atendimentoService;
+        this.consultaService = consultaService;
     }
 
     @GetMapping
-    public List<Atendimento> listarTodas() {
-        return atendimentoService.listarTodos();
+    public List<Atendimento> listarTodas(@RequestParam(required = false) Long pacienteId,
+            @RequestParam(required = false) Long profissionalId,
+            @RequestParam(required = false) String situacao) {
+        return consultaService.filtrar(pacienteId, profissionalId, situacao);
+    }
+
+    @GetMapping("/paciente/{pacienteId}")
+    public List<Atendimento> listarPorPaciente(@PathVariable Long pacienteId) {
+        return consultaService.listarPorPaciente(pacienteId);
+    }
+
+    @GetMapping("/profissional/{profissionalId}")
+    public List<Atendimento> listarConsultasPorProfissional(@PathVariable Long profissionalId) {
+        return consultaService.listarConsultasPorProfissional(profissionalId);
+    }
+
+    @GetMapping("/emergencias/prioridade")
+    public List<AtendimentoEmergencia> emergenciasPorPrioridade() {
+        return consultaService.listarEmergenciasPorPrioridade();
     }
 
     @GetMapping("/{id}")
