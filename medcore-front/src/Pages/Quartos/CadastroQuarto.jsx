@@ -2,13 +2,13 @@ import React, { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Layout from "../../Components/Layout/Layout";
 import {
-  carregarQuartos,
-  salvarQuartos,
-  carregarInternacoes,
-  ocupacao,
-  proximoId,
+  listarQuartos,
+  buscarQuarto,
+  criarQuarto,
+  atualizarQuarto,
   tiposQuarto,
-} from "../Internacoes/dados";
+} from "../../services/quartos";
+import { useCarregar } from "../../services/useCarregar";
 import styles from "./CadastroQuarto.module.css";
 
 const vazio = {
@@ -16,7 +16,6 @@ const vazio = {
   andar: "",
   capacidade: "",
   tipo: "Enfermaria",
-  observacoes: "",
 };
 
 function Campo({ label, erro, children }) {
@@ -29,21 +28,18 @@ function Campo({ label, erro, children }) {
   );
 }
 
-export default function CadastroQuarto() {
+function FormularioQuarto({ id, inicial, quartos }) {
   const navigate = useNavigate();
-  const { id } = useParams();
   const editando = Boolean(id);
 
-  const [form, setForm] = useState(() => {
-    if (!editando) return vazio;
-    const achado = carregarQuartos().find((q) => String(q.id) === String(id));
-    return achado ? { ...achado, capacidade: String(achado.capacidade) } : vazio;
-  });
+  const [form, setForm] = useState(() =>
+    inicial ? { ...inicial, capacidade: String(inicial.capacidade) } : vazio
+  );
   const [erros, setErros] = useState({});
+  const [erroApi, setErroApi] = useState("");
+  const [salvando, setSalvando] = useState(false);
 
-  const ocupados = editando
-    ? ocupacao({ id: Number(id), capacidade: 0 }, carregarInternacoes()).ocupados
-    : 0;
+  const ocupados = inicial?.ocupados ?? 0;
 
   function alterar(campo, valor) {
     setForm((f) => ({ ...f, [campo]: valor }));
@@ -55,11 +51,7 @@ export default function CadastroQuarto() {
     const numero = form.numero.trim();
     const capacidade = Number(form.capacidade);
     if (!numero) e.numero = "Informe o número do quarto";
-    else if (
-      carregarQuartos().some(
-        (q) => q.numero === numero && String(q.id) !== String(id)
-      )
-    )
+    else if (quartos.some((q) => q.numero === numero && String(q.id) !== String(id)))
       e.numero = "Já existe um quarto com este número";
     if (form.andar === "") e.andar = "Informe o andar";
     if (!Number.isInteger(capacidade) || capacidade < 1)
@@ -70,19 +62,20 @@ export default function CadastroQuarto() {
     return Object.keys(e).length === 0;
   }
 
-  function salvar(ev) {
+  async function salvar(ev) {
     ev.preventDefault();
     if (!validar()) return;
-    const lista = carregarQuartos();
-    const dados = { ...form, numero: form.numero.trim(), capacidade: Number(form.capacidade) };
-    let nova;
-    if (editando) {
-      nova = lista.map((q) => (String(q.id) === String(id) ? { ...dados, id: q.id } : q));
-    } else {
-      nova = [...lista, { ...dados, id: proximoId(lista) }];
+    setSalvando(true);
+    setErroApi("");
+    const dados = { ...form, numero: form.numero.trim() };
+    try {
+      if (editando) await atualizarQuarto(id, dados);
+      else await criarQuarto(dados);
+      navigate("/quartos");
+    } catch (e) {
+      setErroApi(e.message);
+      setSalvando(false);
     }
-    salvarQuartos(nova);
-    navigate("/quartos");
   }
 
   return (
@@ -153,17 +146,6 @@ export default function CadastroQuarto() {
                 ))}
               </select>
             </Campo>
-            <div className={styles.full}>
-              <Campo label="Observações">
-                <textarea
-                  className={`${styles.input} ${styles.textarea}`}
-                  value={form.observacoes}
-                  onChange={(e) => alterar("observacoes", e.target.value)}
-                  placeholder="Equipamentos, acessibilidade, restrições..."
-                  rows={4}
-                />
-              </Campo>
-            </div>
           </div>
 
           {editando && (
@@ -171,6 +153,8 @@ export default function CadastroQuarto() {
               Situação atual: {ocupados} {ocupados === 1 ? "leito ocupado" : "leitos ocupados"}.
             </div>
           )}
+
+          {erroApi && <div className={styles.erro}>{erroApi}</div>}
 
           <div className={styles.rodape}>
             <button
@@ -180,7 +164,7 @@ export default function CadastroQuarto() {
             >
               Cancelar
             </button>
-            <button type="submit" className={styles.btnPrimary}>
+            <button type="submit" className={styles.btnPrimary} disabled={salvando}>
               {editando ? "Salvar alterações" : "Cadastrar quarto"}
             </button>
           </div>
@@ -188,4 +172,31 @@ export default function CadastroQuarto() {
       </div>
     </Layout>
   );
+}
+
+export default function CadastroQuarto() {
+  const { id } = useParams();
+  const carregarDados = React.useCallback(
+    async () => ({
+      quartos: await listarQuartos(),
+      inicial: id ? await buscarQuarto(id) : null,
+    }),
+    [id]
+  );
+  const { dados, carregando, erro } = useCarregar(carregarDados);
+
+  if (carregando || erro) {
+    return (
+      <Layout>
+        <div className={styles.page}>
+          <p className={styles.sub}>
+            {carregando ? "Carregando..." : `Não foi possível carregar o quarto: ${erro}`}
+          </p>
+          <Link to="/quartos">‹ Voltar para quartos</Link>
+        </div>
+      </Layout>
+    );
+  }
+
+  return <FormularioQuarto id={id} inicial={dados.inicial} quartos={dados.quartos} />;
 }

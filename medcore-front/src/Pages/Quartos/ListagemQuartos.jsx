@@ -1,35 +1,46 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Layout from "../../Components/Layout/Layout";
-import {
-  carregarQuartos,
-  salvarQuartos,
-  carregarInternacoes,
-  ocupacao,
-} from "../Internacoes/dados";
+import { listarQuartos, excluirQuarto } from "../../services/quartos";
+import { useCarregar } from "../../services/useCarregar";
 import styles from "./ListagemQuartos.module.css";
 
 const abas = ["Todos", "Disponível", "Ocupado"];
 
 export default function ListagemQuartos() {
   const navigate = useNavigate();
-  const [quartos, setQuartos] = useState(carregarQuartos);
-  const [internacoes] = useState(carregarInternacoes);
+  const { dados, carregando, erro, recarregar } = useCarregar(listarQuartos);
   const [aba, setAba] = useState("Todos");
   const [andar, setAndar] = useState("Todos");
   const [modo, setModo] = useState("cards");
 
-  const comOcupacao = quartos.map((q) => ({ ...q, ...ocupacao(q, internacoes) }));
+  const quartos = dados ?? [];
+  const comOcupacao = quartos;
 
-  function excluir(q) {
+  async function excluir(q) {
     if (q.ocupados > 0) {
       alert("Não é possível excluir um quarto com pacientes internados.");
       return;
     }
     if (!window.confirm(`Excluir o quarto ${q.numero}?`)) return;
-    const nova = quartos.filter((item) => item.id !== q.id);
-    salvarQuartos(nova);
-    setQuartos(nova);
+    try {
+      await excluirQuarto(q.id);
+      recarregar();
+    } catch (e) {
+      alert(e.message);
+    }
+  }
+
+  if (carregando || erro) {
+    return (
+      <Layout>
+        <div className={styles.page}>
+          <p className={styles.sub}>
+            {carregando ? "Carregando quartos..." : `Não foi possível carregar os quartos: ${erro}`}
+          </p>
+        </div>
+      </Layout>
+    );
   }
 
   function contar(status) {
