@@ -14,6 +14,14 @@ export const prioridades = [
   { valor: "CRITICA", rotulo: "Crítica" },
 ];
 
+export const acoes = [
+  { valor: "CONFIRMAR", caminho: "confirmar", rotulo: "Confirmar" },
+  { valor: "INICIAR", caminho: "iniciar", rotulo: "Iniciar" },
+  { valor: "CONCLUIR", caminho: "concluir", rotulo: "Concluir" },
+  { valor: "REGISTRAR_AUSENCIA", caminho: "nao-compareceu", rotulo: "Não compareceu", perigo: true },
+  { valor: "CANCELAR", caminho: "cancelar", rotulo: "Cancelar", perigo: true },
+];
+
 export const grupos = ["Agendado", "Aguardando", "Em andamento", "Concluído", "Cancelado"];
 
 const situacoes = {
@@ -57,10 +65,11 @@ function paraFront(a) {
     profissionalNome: a.profissionalResponsavel?.nome ?? "",
     detalhe: detalheDe(a),
     observacoes: a.observacoes ?? "",
+    observacoesPosOperatorias: a.observacoesPosOperatorias ?? "",
+    acoes: acoes.filter((x) => (a.acoesDisponiveis ?? []).includes(x.valor)),
     situacao: a.situacao,
     situacaoRotulo,
     grupo,
-    ehConsulta: a.tipoAtendimento === "CONSULTA_ROTINA" || a.tipoAtendimento === "CONSULTA_ESPECIALIZADA",
   };
 }
 
@@ -83,8 +92,13 @@ export async function listarAtendimentosDoPaciente(pacienteId) {
   return (await api.get(`/consultas/paciente/${pacienteId}`)).map(paraFront);
 }
 
-export function atualizarStatusConsulta(id, status) {
-  return api.put(`/consultas/${id}/status?status=${status}`);
+export function executarAcao(id, acao, observacoes) {
+  const corpo = observacoes?.trim() ? { observacoes: observacoes.trim() } : undefined;
+  return api.put(`/consultas/${id}/${acao.caminho}`, corpo);
+}
+
+export function registrarObservacoes(id, observacoes) {
+  return api.put(`/consultas/${id}/observacoes`, { observacoes });
 }
 
 export function agendarAtendimento(form, paciente, profissional) {

@@ -1,8 +1,11 @@
 package com.example.back.model.atendimento;
 
+import com.example.back.enums.AcaoAtendimento;
 import com.example.back.enums.ModalidadeAtendimento;
+import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import jakarta.persistence.*;
@@ -10,6 +13,7 @@ import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Set;
 
 @Entity
 @Inheritance(strategy = InheritanceType.JOINED)
@@ -22,6 +26,7 @@ import java.time.LocalTime;
 })
 public abstract class Atendimento {
 
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -61,6 +66,45 @@ public abstract class Atendimento {
     public abstract void validarProfissional(Profissional profissional);
 
     public abstract String situacaoNome();
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public abstract Set<AcaoAtendimento> getAcoesDisponiveis();
+
+    public abstract boolean ocupaAgenda();
+
+    protected abstract void mudarSituacao(AcaoAtendimento acao);
+
+    public final void executar(AcaoAtendimento acao, String observacoes) {
+        mudarSituacao(acao);
+        if (acao == AcaoAtendimento.CONCLUIR) {
+            registrarConclusao(observacoes);
+        }
+    }
+
+    public final void iniciar() {
+        executar(AcaoAtendimento.INICIAR, null);
+    }
+
+    public final void concluir(String observacoes) {
+        executar(AcaoAtendimento.CONCLUIR, observacoes);
+    }
+
+    public final void cancelar() {
+        executar(AcaoAtendimento.CANCELAR, null);
+    }
+
+    protected void registrarConclusao(String observacoes) {
+        if (observacoes != null && !observacoes.isBlank()) {
+            this.observacoes = observacoes.trim();
+        }
+    }
+
+    public void registrarObservacoes(String observacoes) {
+        if (observacoes == null || observacoes.isBlank()) {
+            throw new DadosInvalidosException("Informe as observações do atendimento.");
+        }
+        this.observacoes = observacoes.trim();
+    }
 
     public Long getId() {
         return id;

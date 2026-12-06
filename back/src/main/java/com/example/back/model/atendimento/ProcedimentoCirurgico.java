@@ -1,17 +1,19 @@
 package com.example.back.model.atendimento;
 
+import com.example.back.enums.AcaoAtendimento;
 import com.example.back.enums.ModalidadeAtendimento;
 import com.example.back.enums.StatusProcedimento;
 import com.example.back.exceptions.ProfissionalIncompativelException;
-import com.example.back.exceptions.TransicaoInvalidaException;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.Set;
 
 @Entity
 public class ProcedimentoCirurgico extends Atendimento {
@@ -26,11 +28,16 @@ public class ProcedimentoCirurgico extends Atendimento {
     private String salaCirurgica;
 
     private String observacoesPreOperatorias;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String observacoesPosOperatorias;
 
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private LocalDateTime dataHoraInicioReal;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private LocalDateTime dataHoraFimReal;
 
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @Enumerated(EnumType.STRING)
     private StatusProcedimento situacao = StatusProcedimento.AGENDADO;
 
@@ -66,32 +73,31 @@ public class ProcedimentoCirurgico extends Atendimento {
         return situacao.name();
     }
 
-    public void iniciarProcedimento() {
-        if (situacao != StatusProcedimento.AGENDADO) {
-            throw new TransicaoInvalidaException("Procedimento não está agendado.");
-        }
-
-        situacao = StatusProcedimento.EM_ANDAMENTO;
-        dataHoraInicioReal = LocalDateTime.now();
+    @Override
+    public Set<AcaoAtendimento> getAcoesDisponiveis() {
+        return situacao.acoesPermitidas();
     }
 
-    public void concluirProcedimento(String observacoesPosOperatorias) {
-        if (situacao != StatusProcedimento.EM_ANDAMENTO) {
-            throw new TransicaoInvalidaException("Procedimento não foi iniciado.");
-        }
-
-        situacao = StatusProcedimento.CONCLUIDO;
-        dataHoraFimReal = LocalDateTime.now();
-        this.observacoesPosOperatorias = observacoesPosOperatorias;
+    @Override
+    public boolean ocupaAgenda() {
+        return situacao.ocupaAgenda();
     }
 
-    public void cancelarProcedimento() {
-        if (situacao == StatusProcedimento.CONCLUIDO ||
-                situacao == StatusProcedimento.CANCELADO) {
-            throw new TransicaoInvalidaException("Não é possível cancelar.");
+    @Override
+    protected void mudarSituacao(AcaoAtendimento acao) {
+        situacao = situacao.aplicar(acao);
+        if (acao == AcaoAtendimento.INICIAR) {
+            dataHoraInicioReal = LocalDateTime.now();
+        } else if (acao == AcaoAtendimento.CONCLUIR) {
+            dataHoraFimReal = LocalDateTime.now();
         }
+    }
 
-        situacao = StatusProcedimento.CANCELADO;
+    @Override
+    protected void registrarConclusao(String observacoes) {
+        if (observacoes != null && !observacoes.isBlank()) {
+            this.observacoesPosOperatorias = observacoes.trim();
+        }
     }
 
     public String getDescricao() {
@@ -128,10 +134,6 @@ public class ProcedimentoCirurgico extends Atendimento {
 
     public String getObservacoesPosOperatorias() {
         return observacoesPosOperatorias;
-    }
-
-    public void setObservacoesPosOperatorias(String observacoesPosOperatorias) {
-        this.observacoesPosOperatorias = observacoesPosOperatorias;
     }
 
     public LocalDateTime getDataHoraInicioReal() {

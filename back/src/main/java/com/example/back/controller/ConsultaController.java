@@ -1,5 +1,7 @@
 package com.example.back.controller;
 
+import com.example.back.enums.AcaoAtendimento;
+import com.example.back.enums.StatusConsulta;
 import com.example.back.model.atendimento.Atendimento;
 import com.example.back.model.atendimento.AtendimentoEmergencia;
 import com.example.back.service.AtendimentoConsultaService;
@@ -12,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/consultas")
+@RequestMapping({"/consultas", "/atendimentos"})
 public class ConsultaController {
 
     private final AtendimentoService atendimentoService;
@@ -55,15 +57,30 @@ public class ConsultaController {
         return ResponseEntity.status(HttpStatus.CREATED).body(atendimentoService.salvar(atendimento));
     }
 
+    @PutMapping("/{id}/{acao:confirmar|iniciar|concluir|cancelar|nao-compareceu}")
+    public ResponseEntity<Atendimento> executarAcao(@PathVariable Long id, @PathVariable String acao,
+            @RequestBody(required = false) RegistroObservacoes corpo) {
+        String observacoes = corpo == null ? null : corpo.observacoes();
+        return ResponseEntity.ok(atendimentoService.executarAcao(id, AcaoAtendimento.porCaminho(acao), observacoes));
+    }
+
+    @PutMapping("/{id}/observacoes")
+    public ResponseEntity<Atendimento> registrarObservacoes(@PathVariable Long id,
+            @RequestBody RegistroObservacoes corpo) {
+        return ResponseEntity.ok(atendimentoService.registrarObservacoes(id, corpo.observacoes()));
+    }
+
     @PutMapping("/{id}/status")
-    public ResponseEntity<Atendimento> atualizarStatus(@PathVariable Long id,
-            @RequestParam com.example.back.enums.StatusConsulta status) {
+    public ResponseEntity<Atendimento> atualizarStatus(@PathVariable Long id, @RequestParam StatusConsulta status) {
         return ResponseEntity.ok(atendimentoService.atualizarStatusConsulta(id, status));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> cancelarConsulta(@PathVariable Long id) {
-        atendimentoService.excluir(id);
+        atendimentoService.cancelar(id);
         return ResponseEntity.noContent().build();
+    }
+
+    public record RegistroObservacoes(String observacoes) {
     }
 }

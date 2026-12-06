@@ -1,18 +1,19 @@
-
 package com.example.back.model.atendimento;
 
+import com.example.back.enums.AcaoAtendimento;
 import com.example.back.enums.ModalidadeAtendimento;
 import com.example.back.enums.PrioridadeAtendimento;
 import com.example.back.enums.StatusAtendimentoEmergencia;
 import com.example.back.exceptions.ProfissionalIncompativelException;
-import com.example.back.exceptions.TransicaoInvalidaException;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Set;
 
 @Entity
 public class AtendimentoEmergencia extends Atendimento {
@@ -21,6 +22,7 @@ public class AtendimentoEmergencia extends Atendimento {
     @Enumerated(EnumType.STRING)
     private PrioridadeAtendimento prioridade;
 
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @Enumerated(EnumType.STRING)
     private StatusAtendimentoEmergencia situacao =
             StatusAtendimentoEmergencia.AGUARDANDO_AVALIACAO;
@@ -55,20 +57,19 @@ public class AtendimentoEmergencia extends Atendimento {
         return situacao.name();
     }
 
-    public void iniciarAtendimento() {
-        if (situacao != StatusAtendimentoEmergencia.AGUARDANDO_AVALIACAO) {
-            throw new TransicaoInvalidaException("Atendimento não está aguardando avaliação.");
-        }
-
-        situacao = StatusAtendimentoEmergencia.EM_ATENDIMENTO;
+    @Override
+    public Set<AcaoAtendimento> getAcoesDisponiveis() {
+        return situacao.acoesPermitidas();
     }
 
-    public void concluirAtendimento() {
-        if (situacao != StatusAtendimentoEmergencia.EM_ATENDIMENTO) {
-            throw new TransicaoInvalidaException("Atendimento não foi iniciado.");
-        }
+    @Override
+    public boolean ocupaAgenda() {
+        return situacao.ocupaAgenda();
+    }
 
-        situacao = StatusAtendimentoEmergencia.CONCLUIDO;
+    @Override
+    protected void mudarSituacao(AcaoAtendimento acao) {
+        situacao = situacao.aplicar(acao);
     }
 
     public PrioridadeAtendimento getPrioridade() {

@@ -1,7 +1,7 @@
 package com.example.back.config;
 
+import com.example.back.enums.AcaoAtendimento;
 import com.example.back.enums.PrioridadeAtendimento;
-import com.example.back.enums.StatusConsulta;
 import com.example.back.enums.TipoQuarto;
 import com.example.back.model.atendimento.Atendimento;
 import com.example.back.model.atendimento.AtendimentoEmergencia;
@@ -131,12 +131,13 @@ public class CarregadorDadosExemplo implements CommandLineRunner {
 
         Atendimento concluida = atendimentoService.salvar(new ConsultaRotina(hoje.minusDays(5),
                 LocalTime.of(14, 0), mariana, paula, "Paciente em recuperação", "Avaliação pós-internação"));
-        atendimentoService.atualizarStatusConsulta(concluida.getId(), StatusConsulta.EM_ATENDIMENTO);
-        atendimentoService.atualizarStatusConsulta(concluida.getId(), StatusConsulta.CONCLUIDA);
+        atendimentoService.executarAcao(concluida.getId(), AcaoAtendimento.INICIAR, null);
+        atendimentoService.executarAcao(concluida.getId(), AcaoAtendimento.CONCLUIR,
+                "Paciente estável, retorno em 30 dias.");
 
         Atendimento cancelada = atendimentoService.salvar(new ConsultaRotina(hoje.minusDays(10),
                 LocalTime.of(9, 0), fernanda, paula, null, "Exames de rotina"));
-        atendimentoService.atualizarStatusConsulta(cancelada.getId(), StatusConsulta.CANCELADA);
+        atendimentoService.cancelar(cancelada.getId());
 
         atendimentoService.salvar(new AtendimentoEmergencia(hoje, LocalTime.of(8, 15), ana, paula,
                 "Dor de cabeça persistente", PrioridadeAtendimento.BAIXA));

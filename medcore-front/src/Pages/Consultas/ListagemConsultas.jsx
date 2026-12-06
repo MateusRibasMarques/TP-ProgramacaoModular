@@ -3,7 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import Layout from "../../Components/Layout/Layout";
 import {
   listarAtendimentos,
-  atualizarStatusConsulta,
+  executarAcao,
+  registrarObservacoes,
   modalidades,
   grupos,
 } from "../../services/atendimentos";
@@ -37,29 +38,48 @@ export default function ListagemConsultas() {
   const { dados, carregando, erro, recarregar } = useCarregar(carregarAtendimentos);
   const { dados: profissionais } = useCarregar(listarProfissionais);
 
+  const [dialogo, setDialogo] = useState(null);
+  const [enviando, setEnviando] = useState(false);
+
   const lista = dados ?? [];
 
-  async function mudarStatus(id, status) {
+  async function acionar(atendimento, acao) {
+    if (acao.valor === "CONCLUIR") {
+      setDialogo({ atendimento, acao, texto: "", erro: "" });
+      return;
+    }
+    if (acao.perigo && !window.confirm(`${acao.rotulo}: ${atendimento.pacienteNome} em ${formatData(atendimento.data)} às ${atendimento.hora}?`)) {
+      return;
+    }
     try {
-      await atualizarStatusConsulta(id, status);
+      await executarAcao(atendimento.id, acao);
       recarregar();
     } catch (e) {
       alert(e.message);
     }
   }
 
-  if (carregando || erro) {
-    return (
-      <Layout>
-        <div className={styles.page}>
-          <p className={styles.sub}>
-            {carregando
-              ? "Carregando atendimentos..."
-              : `Não foi possível carregar os atendimentos: ${erro}`}
-          </p>
-        </div>
-      </Layout>
-    );
+  function abrirObservacoes(atendimento) {
+    setDialogo({ atendimento, acao: null, texto: atendimento.observacoes, erro: "" });
+  }
+
+  async function confirmarDialogo() {
+    const { atendimento, acao, texto } = dialogo;
+    if (!acao && !texto.trim()) {
+      setDialogo({ ...dialogo, erro: "Escreva as observações antes de salvar." });
+      return;
+    }
+    setEnviando(true);
+    try {
+      if (acao) await executarAcao(atendimento.id, acao, texto);
+      else await registrarObservacoes(atendimento.id, texto.trim());
+      setDialogo(null);
+      recarregar();
+    } catch (e) {
+      setDialogo({ ...dialogo, erro: e.message });
+    } finally {
+      setEnviando(false);
+    }
   }
 
   function contar(grupo) {
@@ -184,7 +204,24 @@ export default function ListagemConsultas() {
                 </tr>
               </thead>
               <tbody>
-                {visiveis.map((c) => (
+                {carregando && (
+                  <tr>
+                    <td colSpan={7} className={styles.vazio}>
+                      Carregando atendimentos...
+                    </td>
+                  </tr>
+                )}
+                {!carregando && erro && (
+                  <tr>
+                    <td colSpan={7} className={`${styles.vazio} ${styles.erro}`}>
+                      Não foi possível carregar os atendimentos: {erro}{" "}
+                      <button className={styles.btnMini} onClick={recarregar}>
+                        Tentar novamente
+                      </button>
+                    </td>
+                  </tr>
+                )}
+                {!carregando && !erro && visiveis.map((c) => (
                   <tr key={c.id}>
                     <td>
                       <div className={styles.nome}>{formatData(c.data)}</div>
@@ -193,7 +230,14 @@ export default function ListagemConsultas() {
                     <td>{c.pacienteNome}</td>
                     <td>{c.profissionalNome}</td>
                     <td>{c.modalidadeRotulo}</td>
-                    <td className={styles.motivo}>{c.detalhe}</td>
+                    <td className={styles.motivo} title={[c.detalhe, c.observacoes].filter(Boolean).join(" — ")}>
+                      {c.detalhe}
+                      {(c.observacoes || c.observacoesPosOperatorias) && (
+                        <div className={styles.meta}>
+                          {c.observacoesPosOperatorias || c.observacoes}
+                        </div>
+                      )}
+                    </td>
                     <td>
                       <span className={`${styles.badge} ${classeGrupo[c.grupo]}`}>
                         {c.situacaoRotulo}
@@ -201,35 +245,23 @@ export default function ListagemConsultas() {
                     </td>
                     <td>
                       <div className={styles.acoes}>
-                        {c.ehConsulta && (c.situacao === "AGENDADA" || c.situacao === "CONFIRMADA") && (
-                          <>
-                            <button
-                              className={styles.btnMini}
-                              onClick={() => mudarStatus(c.id, "EM_ATENDIMENTO")}
-                            >
-                              Iniciar
-                            </button>
-                            <button
-                              className={`${styles.btnMini} ${styles.btnDanger}`}
-                              onClick={() => mudarStatus(c.id, "CANCELADA")}
-                            >
-                              Cancelar
-                            </button>
-                          </>
-                        )}
-                        {c.ehConsulta && c.situacao === "EM_ATENDIMENTO" && (
+                        {c.acoes.map((acao) => (
                           <button
-                            className={styles.btnMini}
-                            onClick={() => mudarStatus(c.id, "CONCLUIDA")}
+                            key={acao.valor}
+                            className={acao.perigo ? `${styles.btnMini} ${styles.btnDanger}` : styles.btnMini}
+                            onClick={() => acionar(c, acao)}
                           >
-                            Concluir
+                            {acao.rotulo}
                           </button>
-                        )}
+                        ))}
+                        <button className={styles.btnMini} onClick={() => abrirObservacoes(c)}>
+                          Observações
+                        </button>
                       </div>
                     </td>
                   </tr>
                 ))}
-                {visiveis.length === 0 && (
+                {!carregando && !erro && visiveis.length === 0 && (
                   <tr>
                     <td colSpan={7} className={styles.vazio}>
                       Nenhum atendimento encontrado.
@@ -244,6 +276,43 @@ export default function ListagemConsultas() {
             Mostrando {visiveis.length} de {lista.length} atendimentos
           </div>
         </div>
+
+        {dialogo && (
+          <div className={styles.fundo} role="dialog" aria-modal="true">
+            <div className={styles.dialogo}>
+              <h2 className={styles.dialogoTitulo}>
+                {dialogo.acao ? "Concluir atendimento" : "Observações do atendimento"}
+              </h2>
+              <p className={styles.sub}>
+                {dialogo.atendimento.pacienteNome} · {dialogo.atendimento.modalidadeRotulo} ·{" "}
+                {formatData(dialogo.atendimento.data)} às {dialogo.atendimento.hora}
+              </p>
+              <label className={styles.dialogoLabel} htmlFor="texto-dialogo">
+                {dialogo.acao
+                  ? dialogo.atendimento.modalidade === "CIRURGIA"
+                    ? "Observações pós-operatórias (opcional)"
+                    : "Observações da consulta (opcional)"
+                  : "Observações"}
+              </label>
+              <textarea
+                id="texto-dialogo"
+                className={styles.textarea}
+                rows={5}
+                value={dialogo.texto}
+                onChange={(e) => setDialogo({ ...dialogo, texto: e.target.value, erro: "" })}
+              />
+              {dialogo.erro && <p className={styles.erro}>{dialogo.erro}</p>}
+              <div className={styles.dialogoAcoes}>
+                <button className={styles.btnMini} onClick={() => setDialogo(null)} disabled={enviando}>
+                  Voltar
+                </button>
+                <button className={styles.btnPrimary} onClick={confirmarDialogo} disabled={enviando}>
+                  {enviando ? "Salvando..." : dialogo.acao ? "Concluir" : "Salvar observações"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </Layout>
   );

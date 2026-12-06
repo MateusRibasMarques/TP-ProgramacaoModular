@@ -1,9 +1,14 @@
 package com.example.back.service;
 
-import com.example.back.exceptions.DadosInvalidosException;
+import com.example.back.enums.AcaoAtendimento;
+import com.example.back.enums.PrioridadeAtendimento;
+import com.example.back.enums.StatusConsulta;
 import com.example.back.exceptions.AtendimentoIndisponivelException;
+import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.exceptions.ProfissionalIncompativelException;
+import com.example.back.exceptions.TransicaoInvalidaException;
 import com.example.back.model.atendimento.Atendimento;
+import com.example.back.model.atendimento.AtendimentoEmergencia;
 import com.example.back.model.atendimento.ConsultaEspecializada;
 import com.example.back.model.atendimento.ConsultaRotina;
 import com.example.back.model.atendimento.ProcedimentoCirurgico;
@@ -14,7 +19,6 @@ import com.example.back.model.profissional.MedicoEspecialista;
 import com.example.back.model.profissional.Profissional;
 import com.example.back.repository.AtendimentoRepository;
 import com.example.back.repository.ProcedimentoCirurgicoRepository;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,6 +28,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -248,5 +253,64 @@ class AtendimentoServiceTest {
 
         assertThrows(DadosInvalidosException.class, () -> atendimentoService.salvar(consulta));
         verify(atendimentoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveCancelarSemExcluirOAtendimento() {
+        ConsultaRotina consulta = novaConsultaRotina();
+        when(atendimentoRepository.findById(10L)).thenReturn(Optional.of(consulta));
+        prepararPersistencia();
+
+        Atendimento resultado = atendimentoService.cancelar(10L);
+
+        assertEquals("CANCELADA", resultado.situacaoNome());
+        verify(atendimentoRepository, never()).delete(any());
+    }
+
+    @Test
+    void deveConcluirAtendimentoComObservacoes() {
+        ConsultaRotina consulta = novaConsultaRotina();
+        consulta.iniciar();
+        when(atendimentoRepository.findById(10L)).thenReturn(Optional.of(consulta));
+        prepararPersistencia();
+
+        atendimentoService.executarAcao(10L, AcaoAtendimento.CONCLUIR, "Retorno em 30 dias.");
+
+        assertEquals(StatusConsulta.CONCLUIDA, consulta.getSituacao());
+        assertEquals("Retorno em 30 dias.", consulta.getObservacoes());
+    }
+
+    @Test
+    void naoDevePersistirTransicaoInvalida() {
+        ConsultaRotina consulta = novaConsultaRotina();
+        consulta.cancelar();
+        when(atendimentoRepository.findById(10L)).thenReturn(Optional.of(consulta));
+
+        assertThrows(TransicaoInvalidaException.class,
+                () -> atendimentoService.executarAcao(10L, AcaoAtendimento.INICIAR, null));
+        verify(atendimentoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveTraduzirStatusDaConsultaEmAcao() {
+        ConsultaRotina consulta = novaConsultaRotina();
+        when(atendimentoRepository.findById(10L)).thenReturn(Optional.of(consulta));
+        prepararPersistencia();
+
+        atendimentoService.atualizarStatusConsulta(10L, StatusConsulta.NAO_COMPARECEU);
+
+        assertEquals(StatusConsulta.NAO_COMPARECEU, consulta.getSituacao());
+        assertThrows(TransicaoInvalidaException.class,
+                () -> atendimentoService.atualizarStatusConsulta(10L, StatusConsulta.AGENDADA));
+    }
+
+    @Test
+    void deveRecusarStatusDeConsultaParaEmergencia() {
+        AtendimentoEmergencia emergencia = new AtendimentoEmergencia(DATA, HORARIO, paciente, clinicoGeral,
+                null, PrioridadeAtendimento.ALTA);
+        when(atendimentoRepository.findById(11L)).thenReturn(Optional.of(emergencia));
+
+        assertThrows(DadosInvalidosException.class,
+                () -> atendimentoService.atualizarStatusConsulta(11L, StatusConsulta.CONFIRMADA));
     }
 }

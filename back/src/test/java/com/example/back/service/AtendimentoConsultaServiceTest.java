@@ -1,7 +1,6 @@
 package com.example.back.service;
 
 import com.example.back.enums.PrioridadeAtendimento;
-import com.example.back.enums.StatusConsulta;
 import com.example.back.model.atendimento.*;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.MedicoClinicoGeral;
@@ -59,7 +58,8 @@ class AtendimentoConsultaServiceTest {
         consultaP1Prof1 = new ConsultaRotina(DATA, LocalTime.of(8, 0), paciente1, profissional1, null, "Check-up");
         consultaP2Prof2Concluida = new ConsultaRotina(DATA, LocalTime.of(9, 0), paciente2, profissional2, null,
                 "Retorno");
-        consultaP2Prof2Concluida.setSituacao(StatusConsulta.CONCLUIDA);
+        consultaP2Prof2Concluida.iniciar();
+        consultaP2Prof2Concluida.concluir(null);
 
         emergenciaAlta = emergencia(paciente1, PrioridadeAtendimento.ALTA, LocalTime.of(10, 0));
         emergenciaCritica = emergencia(paciente2, PrioridadeAtendimento.CRITICA, LocalTime.of(11, 0));

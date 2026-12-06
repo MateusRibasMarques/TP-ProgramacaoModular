@@ -56,7 +56,12 @@ class IndicadorServiceTest {
 
     private ConsultaRotina consulta(LocalDate data, Profissional prof, StatusConsulta status) {
         ConsultaRotina c = new ConsultaRotina(data, LocalTime.of(8, 0), paciente, prof, null, "motivo");
-        c.setSituacao(status);
+        if (status == StatusConsulta.CONCLUIDA) {
+            c.iniciar();
+            c.concluir(null);
+        } else if (status == StatusConsulta.CANCELADA) {
+            c.cancelar();
+        }
         return c;
     }
 

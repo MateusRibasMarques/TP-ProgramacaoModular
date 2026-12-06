@@ -1,5 +1,6 @@
 package com.example.back.service;
 
+import com.example.back.enums.AcaoAtendimento;
 import com.example.back.enums.StatusConsulta;
 import com.example.back.exceptions.AtendimentoIndisponivelException;
 import com.example.back.exceptions.DadosInvalidosException;
@@ -99,25 +100,42 @@ public class AtendimentoService extends ServicoCrud<Atendimento, Long> {
         }
     }
 
-    public Consulta atualizarStatusConsulta(Long id, StatusConsulta novoStatus) {
+    @Transactional
+    public Atendimento executarAcao(Long id, AcaoAtendimento acao, String observacoes) {
         Atendimento atendimento = buscarPorId(id);
-        
-        if (!(atendimento instanceof Consulta consulta)) {
-            throw new DadosInvalidosException("O atendimento informado não é uma consulta.");
-        }
-
-        StatusConsulta statusAtual = consulta.getSituacao();
-
-        if (statusAtual == StatusConsulta.CONCLUIDA || statusAtual == StatusConsulta.CANCELADA) {
-            throw new TransicaoInvalidaException("Não é possível alterar o status de uma consulta já concluída ou cancelada.");
-        }
-
-        if (statusAtual == StatusConsulta.AGENDADA && novoStatus == StatusConsulta.CONCLUIDA) {
-            throw new TransicaoInvalidaException("Uma consulta cancelada ou agendada não pode ser registrada como concluída sem atendimento prévio.");
-        }
-
-        consulta.setSituacao(novoStatus);
-        return atendimentoRepository.save(consulta);
+        atendimento.executar(acao, observacoes);
+        return atendimentoRepository.save(atendimento);
     }
 
+    @Transactional
+    public Atendimento registrarObservacoes(Long id, String observacoes) {
+        Atendimento atendimento = buscarPorId(id);
+        atendimento.registrarObservacoes(observacoes);
+        return atendimentoRepository.save(atendimento);
+    }
+
+    @Transactional
+    public Atendimento cancelar(Long id) {
+        return executarAcao(id, AcaoAtendimento.CANCELAR, null);
+    }
+
+    @Transactional
+    public Atendimento atualizarStatusConsulta(Long id, StatusConsulta novoStatus) {
+        if (!(buscarPorId(id) instanceof Consulta)) {
+            throw new DadosInvalidosException("O atendimento informado não é uma consulta.");
+        }
+        return executarAcao(id, acaoQueLevaA(novoStatus), null);
+    }
+
+    private static AcaoAtendimento acaoQueLevaA(StatusConsulta status) {
+        return switch (status) {
+            case CONFIRMADA -> AcaoAtendimento.CONFIRMAR;
+            case EM_ATENDIMENTO -> AcaoAtendimento.INICIAR;
+            case CONCLUIDA -> AcaoAtendimento.CONCLUIR;
+            case CANCELADA -> AcaoAtendimento.CANCELAR;
+            case NAO_COMPARECEU -> AcaoAtendimento.REGISTRAR_AUSENCIA;
+            case AGENDADA -> throw new TransicaoInvalidaException(
+                    "Uma consulta não pode retornar para a situação AGENDADA.");
+        };
+    }
 }
