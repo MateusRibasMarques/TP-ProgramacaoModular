@@ -5,13 +5,13 @@ import { buscarPaciente } from '../../services/pacientes';
 import { listarAtendimentosDoPaciente } from '../../services/atendimentos';
 import { listarInternacoesDoPaciente } from '../../services/internacoes';
 import { useCarregar } from '../../services/useCarregar';
-import { formatData, hoje } from '../../services/datas';
+import { formatData, hoje, paraData } from '../../services/datas';
 import styles from './HistoricoPaciente.module.css';
 import { iniciais } from '../../utils/texto';
 
 function idade(dataNascimento) {
   if (!dataNascimento) return null;
-  const nasc = new Date(dataNascimento);
+  const nasc = paraData(dataNascimento);
   const agora = new Date();
   let anos = agora.getFullYear() - nasc.getFullYear();
   const aindaNaoFez =
@@ -54,7 +54,10 @@ export default function HistoricoPaciente() {
   const dataHoje = hoje();
 
   const realizados = atendimentos.filter((a) => a.grupo === 'Concluído').length;
-  const passados = atendimentos.filter((a) => a.data <= dataHoje).map((a) => a.data).sort();
+  const passados = atendimentos
+    .filter((a) => a.grupo === 'Concluído' && a.data <= dataHoje)
+    .map((a) => a.data)
+    .sort();
   const ultimo = passados.length ? passados[passados.length - 1] : '';
 
   const itensAtendimentos = [...atendimentos]

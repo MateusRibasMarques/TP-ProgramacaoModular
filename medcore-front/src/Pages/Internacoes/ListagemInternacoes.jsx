@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Layout from "../../Components/Layout/Layout";
 import { listarInternacoes } from "../../services/internacoes";
 import { useCarregar } from "../../services/useCarregar";
-import { formatData, hoje } from "../../services/datas";
+import { diasEntre, formatData, hoje } from "../../services/datas";
 import styles from "./ListagemInternacoes.module.css";
 
 const abas = ["Todas", "Ativa", "Alta registrada"];
@@ -15,8 +15,7 @@ const rotuloAba = {
 };
 
 function dias(entrada, saida) {
-  const ms = new Date(saida) - new Date(entrada);
-  return Math.max(0, Math.round(ms / 86400000));
+  return diasEntre(entrada, saida);
 }
 
 export default function ListagemInternacoes() {

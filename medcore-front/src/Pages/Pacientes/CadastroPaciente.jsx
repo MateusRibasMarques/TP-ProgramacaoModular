@@ -89,22 +89,12 @@ function FormularioPaciente({ id, original, pacientes }) {
 
         <div className={styles.contentGrid}>
           <aside className={styles.card}>
-            <div className={styles.cardHead}>Foto</div>
+            <div className={styles.cardHead}>Identificação</div>
             <div className={styles.foto}>
               <div className={styles.fotoBox}>
-                {editando ? (
-                  <span className={styles.fotoIniciais}>{iniciais(form.nome)}</span>
-                ) : (
-                  <>
-                    <span className={styles.fotoIcone}>📷</span>
-                    <span>Adicionar foto</span>
-                  </>
-                )}
+                <span className={styles.fotoIniciais}>{iniciais(form.nome)}</span>
               </div>
-              <p>Formatos JPG ou PNG, até 2 MB.</p>
-              <button type="button" className={styles.btnOutline}>
-                {editando ? 'Alterar imagem' : 'Enviar imagem'}
-              </button>
+              <p>{form.nome.trim() || 'Novo paciente'}</p>
               {editando && <div className={styles.prontuario}>Prontuário #{original.prontuario}</div>}
               <div className={styles.dica}>
                 <strong>Dica:</strong> Confira o CPF e o e-mail antes de salvar. Eles são usados

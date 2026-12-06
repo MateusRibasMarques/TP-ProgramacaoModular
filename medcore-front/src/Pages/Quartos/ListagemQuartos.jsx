@@ -7,6 +7,8 @@ import styles from "./ListagemQuartos.module.css";
 
 const abas = ["Todos", "Disponível", "Ocupado"];
 
+const rotuloAba = { Todos: "Todos", Disponível: "Disponíveis", Ocupado: "Ocupados" };
+
 export default function ListagemQuartos() {
   const navigate = useNavigate();
   const { dados, carregando, erro, recarregar } = useCarregar(listarQuartos);
@@ -49,7 +51,9 @@ export default function ListagemQuartos() {
       : comOcupacao.filter((q) => q.status === status).length;
   }
 
-  const andares = [...new Set(quartos.map((q) => q.andar))].sort();
+  const andares = [...new Set(quartos.map((q) => q.andar))].sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true })
+  );
   const totalLeitos = comOcupacao.reduce((s, q) => s + q.capacidade, 0);
   const leitosOcupados = comOcupacao.reduce((s, q) => s + q.ocupados, 0);
   const taxa = totalLeitos ? Math.round((leitosOcupados / totalLeitos) * 100) : 0;
@@ -112,7 +116,7 @@ export default function ListagemQuartos() {
                   className={aba === a ? `${styles.tab} ${styles.tabAtiva}` : styles.tab}
                   onClick={() => setAba(a)}
                 >
-                  {a === "Todos" ? "Todos" : `${a}s`}
+                  {rotuloAba[a] ?? a}
                   <span className={styles.count}>{contar(a)}</span>
                 </button>
               ))}

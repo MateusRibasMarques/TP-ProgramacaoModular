@@ -4,7 +4,7 @@ import Layout from '../../Components/Layout/Layout';
 import { listarPacientes, excluirPaciente } from '../../services/pacientes';
 import { useCarregar } from '../../services/useCarregar';
 import styles from './ListagemPacientes.module.css';
-import { iniciais } from '../../utils/texto';
+import { apenasDigitos, iniciais } from '../../utils/texto';
 
 const abas = ['Todos', 'Ativo', 'Em atendimento', 'Internado'];
 
@@ -58,6 +58,7 @@ function PainelPacientes({ buscaInicial }) {
   }
 
   const termo = busca.trim().toLowerCase();
+  const termoDigitos = apenasDigitos(termo);
   const visiveis = lista
     .filter((p) => aba === 'Todos' || p.status === aba)
     .filter(
@@ -65,6 +66,7 @@ function PainelPacientes({ buscaInicial }) {
         !termo ||
         p.nome.toLowerCase().includes(termo) ||
         p.cpf.includes(termo) ||
+        (termoDigitos && apenasDigitos(p.cpf).includes(termoDigitos)) ||
         p.prontuario.includes(termo)
     );
 

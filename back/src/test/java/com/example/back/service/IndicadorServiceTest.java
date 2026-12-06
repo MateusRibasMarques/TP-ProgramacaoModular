@@ -1,5 +1,6 @@
 package com.example.back.service;
 
+import com.example.back.dto.AtendimentosPorProfissional;
 import com.example.back.enums.ModalidadeAtendimento;
 import com.example.back.enums.PrioridadeAtendimento;
 import com.example.back.enums.StatusConsulta;
@@ -128,10 +129,24 @@ class IndicadorServiceTest {
                 emergencia(ana),
                 consulta(LocalDate.of(2026, 12, 3), bia, StatusConsulta.AGENDADA)));
 
-        Map<String, Long> resultado = service.atendimentosPorProfissional();
+        List<AtendimentosPorProfissional> resultado = service.atendimentosPorProfissional();
 
-        assertEquals(3L, resultado.get("Ana"));
-        assertEquals(1L, resultado.get("Bia"));
+        assertEquals(List.of(new AtendimentosPorProfissional(1L, "Ana", 3),
+                new AtendimentosPorProfissional(2L, "Bia", 1)), resultado);
+    }
+
+    @Test
+    void deveSepararProfissionaisHomonimos() {
+        Profissional outraAna = new MedicoClinicoGeral("Ana", "CRM-9", "9", "ana2@x.com");
+        outraAna.setId(9L);
+        when(atendimentoRepository.findAll()).thenReturn(List.of(
+                consulta(LocalDate.of(2026, 12, 1), ana, StatusConsulta.AGENDADA),
+                consulta(LocalDate.of(2026, 12, 2), outraAna, StatusConsulta.AGENDADA)));
+
+        List<AtendimentosPorProfissional> resultado = service.atendimentosPorProfissional();
+
+        assertEquals(2, resultado.size());
+        assertEquals(List.of(1L, 9L), resultado.stream().map(AtendimentosPorProfissional::profissionalId).sorted().toList());
     }
 
     @Test

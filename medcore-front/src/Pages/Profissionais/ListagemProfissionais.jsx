@@ -11,7 +11,6 @@ export default function ListagemProfissionais() {
   const { dados, carregando, erro, recarregar } = useCarregar(listarProfissionais);
   const [busca, setBusca] = useState("");
   const [especialidade, setEspecialidade] = useState("");
-  const [filtros, setFiltros] = useState({ busca: "", especialidade: "" });
 
   const lista = dados ?? [];
 
@@ -39,13 +38,18 @@ export default function ListagemProfissionais() {
     );
   }
 
-  const especialidades = [...new Set(lista.map((p) => p.funcao))].sort();
-  const termo = filtros.busca.trim().toLowerCase();
+  const areas = [...new Set(lista.map((p) => p.funcao))].sort((a, b) => a.localeCompare(b));
+  const especialidadesMedicas = new Set(
+    lista
+      .filter((p) => p.tipo === "ESPECIALISTA" && p.especialidade.trim())
+      .map((p) => p.especialidade.trim().toLowerCase())
+  ).size;
+  const termo = busca.trim().toLowerCase();
   const visiveis = lista.filter((p) => {
     const okBusca =
       !termo || p.nome.toLowerCase().includes(termo) || p.registro.toLowerCase().includes(termo);
-    const okEsp = !filtros.especialidade || p.funcao === filtros.especialidade;
-    return okBusca && okEsp;
+    const okArea = !especialidade || p.funcao === especialidade;
+    return okBusca && okArea;
   });
 
   const cirurgioes = lista.filter((p) => p.tipo === "CIRURGIAO").length;
@@ -82,8 +86,8 @@ export default function ListagemProfissionais() {
             <span>Cirurgiões</span>
           </div>
           <div className={styles.stat}>
-            <strong>{especialidades.length}</strong>
-            <span>Especialidades</span>
+            <strong>{especialidadesMedicas}</strong>
+            <span>Especialidades médicas</span>
           </div>
         </div>
 
@@ -102,19 +106,13 @@ export default function ListagemProfissionais() {
                 value={especialidade}
                 onChange={(e) => setEspecialidade(e.target.value)}
               >
-                <option value="">Todas as especialidades</option>
-                {especialidades.map((e) => (
+                <option value="">Todas as áreas de atuação</option>
+                {areas.map((e) => (
                   <option key={e} value={e}>
                     {e}
                   </option>
                 ))}
               </select>
-              <button
-                className={styles.btnOutline}
-                onClick={() => setFiltros({ busca, especialidade })}
-              >
-                Filtrar
-              </button>
             </div>
           </div>
 

@@ -1,5 +1,6 @@
 package com.example.back.service;
 
+import com.example.back.dto.AtendimentosPorProfissional;
 import com.example.back.enums.ModalidadeAtendimento;
 import com.example.back.enums.StatusQuarto;
 import com.example.back.exceptions.DadosInvalidosException;
@@ -12,7 +13,10 @@ import com.example.back.util.Operacoes;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -42,9 +46,17 @@ public class IndicadorService {
         return resultado;
     }
 
-    public Map<String, Long> atendimentosPorProfissional() {
-        return Operacoes.contarPor(atendimentoRepository.findAll(),
-                a -> a.getProfissionalResponsavel().getNome());
+    public List<AtendimentosPorProfissional> atendimentosPorProfissional() {
+        List<Atendimento> atendimentos = atendimentoRepository.findAll();
+        Map<Long, String> nomes = new HashMap<>();
+        atendimentos.forEach(a -> nomes.putIfAbsent(a.getProfissionalResponsavel().getId(),
+                a.getProfissionalResponsavel().getNome()));
+        return Operacoes.contarPor(atendimentos, a -> a.getProfissionalResponsavel().getId())
+                .entrySet().stream()
+                .map(e -> new AtendimentosPorProfissional(e.getKey(), nomes.get(e.getKey()), e.getValue()))
+                .sorted(Comparator.comparingLong(AtendimentosPorProfissional::quantidade).reversed()
+                        .thenComparing(AtendimentosPorProfissional::nome))
+                .toList();
     }
 
     public Map<StatusQuarto, Long> quartosDisponiveisEOcupados() {

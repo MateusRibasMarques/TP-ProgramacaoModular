@@ -47,6 +47,12 @@ function menuInicial() {
   }
 }
 
+const dataPorExtenso = new Intl.DateTimeFormat("pt-BR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+}).format(new Date());
+
 export default function Layout({ children }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -139,10 +145,9 @@ export default function Layout({ children }) {
         </div>
         <div className={styles.user}>
           <div className={styles.userInfo}>
-            <strong>Diego Martins</strong>
-            <span>Recepção</span>
+            <strong>MedCore</strong>
+            <span>{dataPorExtenso}</span>
           </div>
-          <div className={styles.avatar}>DM</div>
         </div>
       </header>
 

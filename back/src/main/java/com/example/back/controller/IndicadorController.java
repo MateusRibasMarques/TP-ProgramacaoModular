@@ -1,5 +1,6 @@
 package com.example.back.controller;
 
+import com.example.back.dto.AtendimentosPorProfissional;
 import com.example.back.enums.ModalidadeAtendimento;
 import com.example.back.enums.StatusQuarto;
 import com.example.back.service.IndicadorService;
@@ -7,6 +8,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -33,7 +35,7 @@ public class IndicadorController {
     }
 
     @GetMapping("/atendimentos-por-profissional")
-    public Map<String, Long> porProfissional() {
+    public List<AtendimentosPorProfissional> porProfissional() {
         return indicadorService.atendimentosPorProfissional();
     }
 

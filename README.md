@@ -2,6 +2,8 @@
 
 Trabalho prático desenvolvido para a disciplina de **Programação Modular**. O sistema visa informatizar a gestão de um hospital, englobando o controle de pacientes, profissionais da saúde, agendamento de consultas e gestão de internações e leitos.
 
+**MedCore** é o nome do sistema; **ClínicaVida** é o hospital fictício que o utiliza, por isso esse é o nome exibido na interface. O backend fica em `back/` e o frontend em `medcore-front/`.
+
 ---
 
 ## 📄 Documentação (Versão atualizada de acordo com a Sprint2)

@@ -30,7 +30,7 @@ function Barras({ itens }) {
   return (
     <div>
       {itens.map((i) => (
-        <div key={i.rotulo} className={styles.linha}>
+        <div key={i.chave ?? i.rotulo} className={styles.linha}>
           <span>{i.rotulo}</span>
           <div className={styles.barra}>
             <div className={styles.barraFill} style={{ width: `${(i.valor / maior) * 100}%` }} />
@@ -82,9 +82,11 @@ export default function Indicadores() {
     rotulo: rotuloModalidade[chave] ?? chave,
     valor,
   }));
-  const itensProfissional = Object.entries(porProfissional)
-    .map(([rotulo, valor]) => ({ rotulo, valor }))
-    .sort((a, b) => b.valor - a.valor);
+  const itensProfissional = porProfissional.map((p) => ({
+    chave: p.profissionalId,
+    rotulo: p.nome,
+    valor: p.quantidade,
+  }));
   const totalAtendimentos = itensModalidade.reduce((soma, i) => soma + i.valor, 0);
 
   return (
