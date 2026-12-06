@@ -58,7 +58,7 @@
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 14px;
   margin-bottom: 18px;
 }
@@ -272,4 +272,16 @@
   background: #ffffff;
   font-size: 11px;
   color: #6b7d73;
+}
+
+.andamento {
+  background: #fff4d6;
+  color: #8a5a00;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0 0 14px;
 }

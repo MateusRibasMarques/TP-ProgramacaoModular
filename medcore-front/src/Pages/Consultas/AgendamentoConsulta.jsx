@@ -1,16 +1,26 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Layout from "../../Components/Layout/Layout";
-import { carregarConsultas, salvarConsultas } from "./dados";
-import { pacientes, carregarProfissionais, proximoId, hoje } from "../Internacoes/dados";
+import { agendarAtendimento, modalidades, prioridades } from "../../services/atendimentos";
+import { listarPacientesBasico } from "../../services/pacientes";
+import { listarProfissionais } from "../../services/profissionais";
+import { useCarregar } from "../../services/useCarregar";
+import { hoje } from "../../services/datas";
 import styles from "./AgendamentoConsulta.module.css";
 
 const vazio = {
+    modalidade: "CONSULTA_ROTINA",
     pacienteId: "",
     profissionalId: "",
     data: "",
     hora: "",
     motivo: "",
+    especialidade: "",
+    prioridade: "MODERADA",
+    descricao: "",
+    tipoCirurgia: "",
+    salaCirurgica: "",
+    observacoesPreOperatorias: "",
     observacoes: ""
 };
 
@@ -24,18 +34,44 @@ function Campo({ label, erro, children }) {
     );
 }
 
-function AgendamentoConsulta() {
-    const navigate = useNavigate();
-    const [profissionais] = useState(() =>
-        carregarProfissionais().filter((p) => p.situacao === "Ativo")
+function carregarOpcoes() {
+    return Promise.all([listarPacientesBasico(), listarProfissionais()]).then(
+        ([pacientes, profissionais]) => ({ pacientes, profissionais })
     );
+}
+
+function FormularioAgendamento({ pacientes, profissionais }) {
+    const navigate = useNavigate();
     const [formulario, setFormulario] = useState(vazio);
     const [erros, setErros] = useState({});
+    const [erroApi, setErroApi] = useState("");
+    const [salvando, setSalvando] = useState(false);
+
+    const modalidade = modalidades.find((m) => m.valor === formulario.modalidade);
+    const profissionaisCompativeis = profissionais.filter(
+        (p) => p.tipo === modalidade.tipoProfissional
+    );
 
     const alterarCampo = (e) => {
         const { name, value } = e.target;
         setFormulario({ ...formulario, [name]: value });
         setErros({ ...erros, [name]: "" });
+    };
+
+    const alterarModalidade = (e) => {
+        setFormulario({ ...formulario, modalidade: e.target.value, profissionalId: "" });
+        setErros({});
+    };
+
+    const alterarProfissional = (e) => {
+        const profissional = profissionais.find((p) => String(p.id) === e.target.value);
+        setFormulario({
+            ...formulario,
+            profissionalId: e.target.value,
+            especialidade: profissional?.especialidade ?? formulario.especialidade,
+            tipoCirurgia: profissional?.areaCirurgica ?? formulario.tipoCirurgia
+        });
+        setErros({ ...erros, profissionalId: "" });
     };
 
     const validar = () => {
@@ -45,36 +81,48 @@ function AgendamentoConsulta() {
         if (!formulario.data) e.data = "Informe a data";
         else if (formulario.data < hoje()) e.data = "A data não pode estar no passado";
         if (!formulario.hora) e.hora = "Informe o horário";
-        if (!formulario.motivo.trim()) e.motivo = "Informe o motivo da consulta";
+        if (formulario.modalidade === "CONSULTA_ROTINA" && !formulario.motivo.trim())
+            e.motivo = "Informe o motivo da consulta";
+        if (formulario.modalidade === "CONSULTA_ESPECIALIZADA") {
+            if (!formulario.motivo.trim()) e.motivo = "Informe o motivo da consulta";
+            if (!formulario.especialidade.trim()) e.especialidade = "Informe a especialidade";
+        }
+        if (formulario.modalidade === "CIRURGIA") {
+            if (!formulario.descricao.trim()) e.descricao = "Informe a descrição do procedimento";
+            if (!formulario.tipoCirurgia.trim()) e.tipoCirurgia = "Informe o tipo de cirurgia";
+            if (!formulario.salaCirurgica.trim()) e.salaCirurgica = "Informe a sala cirúrgica";
+        }
         setErros(e);
         return Object.keys(e).length === 0;
     };
 
-    const agendarConsulta = (e) => {
+    const agendar = async (e) => {
         e.preventDefault();
         if (!validar()) return;
 
         const paciente = pacientes.find((p) => String(p.id) === formulario.pacienteId);
         const profissional = profissionais.find((p) => String(p.id) === formulario.profissionalId);
-        const lista = carregarConsultas();
 
-        salvarConsultas([
-            ...lista,
-            {
-                id: proximoId(lista),
-                pacienteId: paciente.id,
-                pacienteNome: paciente.nome,
-                profissionalId: profissional.id,
-                profissionalNome: profissional.nome,
-                especialidade: profissional.especialidade,
-                data: formulario.data,
-                hora: formulario.hora,
-                motivo: formulario.motivo.trim(),
-                observacoes: formulario.observacoes,
-                status: "Agendada"
-            }
-        ]);
-        navigate("/consultas");
+        setSalvando(true);
+        setErroApi("");
+        try {
+            await agendarAtendimento(
+                {
+                    ...formulario,
+                    motivo: formulario.motivo.trim(),
+                    especialidade: formulario.especialidade.trim(),
+                    descricao: formulario.descricao.trim(),
+                    tipoCirurgia: formulario.tipoCirurgia.trim(),
+                    salaCirurgica: formulario.salaCirurgica.trim()
+                },
+                paciente,
+                profissional
+            );
+            navigate("/consultas");
+        } catch (err) {
+            setErroApi(err.message);
+            setSalvando(false);
+        }
     };
 
     return (
@@ -87,9 +135,9 @@ function AgendamentoConsulta() {
 
                 <div className={styles.head}>
                     <div>
-                        <h1 className={styles.title}>Agendamento de consulta</h1>
+                        <h1 className={styles.title}>Agendamento de atendimento</h1>
                         <p className={styles.sub}>
-                            Preencha os dados abaixo para agendar uma nova consulta.
+                            Preencha os dados abaixo para agendar um novo atendimento.
                         </p>
                     </div>
                     <button
@@ -101,9 +149,24 @@ function AgendamentoConsulta() {
                     </button>
                 </div>
 
-                <form className={styles.card} onSubmit={agendarConsulta} noValidate>
-                    <div className={styles.cardHead}>Dados da consulta</div>
+                <form className={styles.card} onSubmit={agendar} noValidate>
+                    <div className={styles.cardHead}>Dados do atendimento</div>
                     <div className={styles.grid}>
+                        <Campo label="Modalidade">
+                            <select
+                                name="modalidade"
+                                className={styles.input}
+                                value={formulario.modalidade}
+                                onChange={alterarModalidade}
+                            >
+                                {modalidades.map((m) => (
+                                    <option key={m.valor} value={m.valor}>
+                                        {m.rotulo}
+                                    </option>
+                                ))}
+                            </select>
+                        </Campo>
+
                         <Campo label="Paciente" erro={erros.pacienteId}>
                             <select
                                 name="pacienteId"
@@ -125,12 +188,12 @@ function AgendamentoConsulta() {
                                 name="profissionalId"
                                 className={styles.input}
                                 value={formulario.profissionalId}
-                                onChange={alterarCampo}
+                                onChange={alterarProfissional}
                             >
                                 <option value="">Selecione o profissional</option>
-                                {profissionais.map((p) => (
+                                {profissionaisCompativeis.map((p) => (
                                     <option key={p.id} value={p.id}>
-                                        {p.nome} — {p.especialidade}
+                                        {p.nome} — {p.funcao}
                                     </option>
                                 ))}
                             </select>
@@ -157,17 +220,94 @@ function AgendamentoConsulta() {
                             />
                         </Campo>
 
-                        <div className={styles.full}>
-                            <Campo label="Motivo da consulta" erro={erros.motivo}>
+                        {formulario.modalidade === "CONSULTA_ESPECIALIZADA" && (
+                            <Campo label="Especialidade" erro={erros.especialidade}>
                                 <input
-                                    name="motivo"
+                                    name="especialidade"
                                     className={styles.input}
-                                    value={formulario.motivo}
+                                    value={formulario.especialidade}
                                     onChange={alterarCampo}
-                                    placeholder="Informe o motivo da consulta"
+                                    placeholder="Ex.: Cardiologia"
                                 />
                             </Campo>
-                        </div>
+                        )}
+
+                        {formulario.modalidade === "EMERGENCIA" && (
+                            <Campo label="Prioridade">
+                                <select
+                                    name="prioridade"
+                                    className={styles.input}
+                                    value={formulario.prioridade}
+                                    onChange={alterarCampo}
+                                >
+                                    {prioridades.map((p) => (
+                                        <option key={p.valor} value={p.valor}>
+                                            {p.rotulo}
+                                        </option>
+                                    ))}
+                                </select>
+                            </Campo>
+                        )}
+
+                        {formulario.modalidade === "CIRURGIA" && (
+                            <>
+                                <Campo label="Tipo de cirurgia" erro={erros.tipoCirurgia}>
+                                    <input
+                                        name="tipoCirurgia"
+                                        className={styles.input}
+                                        value={formulario.tipoCirurgia}
+                                        onChange={alterarCampo}
+                                        placeholder="Ex.: Cardíaca"
+                                    />
+                                </Campo>
+                                <Campo label="Sala cirúrgica" erro={erros.salaCirurgica}>
+                                    <input
+                                        name="salaCirurgica"
+                                        className={styles.input}
+                                        value={formulario.salaCirurgica}
+                                        onChange={alterarCampo}
+                                        placeholder="Ex.: Sala 1"
+                                    />
+                                </Campo>
+                                <div className={styles.full}>
+                                    <Campo label="Descrição do procedimento" erro={erros.descricao}>
+                                        <input
+                                            name="descricao"
+                                            className={styles.input}
+                                            value={formulario.descricao}
+                                            onChange={alterarCampo}
+                                            placeholder="Ex.: Ponte de safena"
+                                        />
+                                    </Campo>
+                                </div>
+                                <div className={styles.full}>
+                                    <Campo label="Observações pré-operatórias">
+                                        <input
+                                            name="observacoesPreOperatorias"
+                                            className={styles.input}
+                                            value={formulario.observacoesPreOperatorias}
+                                            onChange={alterarCampo}
+                                            placeholder="Ex.: Jejum de 8 horas"
+                                        />
+                                    </Campo>
+                                </div>
+                            </>
+                        )}
+
+                        {(formulario.modalidade === "CONSULTA_ROTINA" ||
+                            formulario.modalidade === "CONSULTA_ESPECIALIZADA") && (
+                            <div className={styles.full}>
+                                <Campo label="Motivo da consulta" erro={erros.motivo}>
+                                    <input
+                                        name="motivo"
+                                        className={styles.input}
+                                        value={formulario.motivo}
+                                        onChange={alterarCampo}
+                                        placeholder="Informe o motivo da consulta"
+                                    />
+                                </Campo>
+                            </div>
+                        )}
 
                         <div className={styles.full}>
                             <Campo label="Observações médicas">
@@ -183,6 +323,8 @@ function AgendamentoConsulta() {
                         </div>
                     </div>
 
+                    {erroApi && <div className={styles.erro}>{erroApi}</div>}
+
                     <div className={styles.rodape}>
                         <button
                             type="button"
@@ -191,14 +333,33 @@ function AgendamentoConsulta() {
                         >
                             Cancelar
                         </button>
-                        <button type="submit" className={styles.btnPrimary}>
-                            Agendar consulta
+                        <button type="submit" className={styles.btnPrimary} disabled={salvando}>
+                            Agendar
                         </button>
                     </div>
                 </form>
             </div>
         </Layout>
     );
+}
+
+function AgendamentoConsulta() {
+    const { dados, carregando, erro } = useCarregar(carregarOpcoes);
+
+    if (carregando || erro) {
+        return (
+            <Layout>
+                <div className={styles.page}>
+                    <p className={styles.sub}>
+                        {carregando ? "Carregando..." : `Não foi possível carregar os dados: ${erro}`}
+                    </p>
+                    <Link to="/consultas">‹ Voltar para consultas</Link>
+                </div>
+            </Layout>
+        );
+    }
+
+    return <FormularioAgendamento pacientes={dados.pacientes} profissionais={dados.profissionais} />;
 }
 
 export default AgendamentoConsulta;

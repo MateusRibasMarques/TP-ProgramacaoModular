@@ -1,47 +1,90 @@
-import React, { useState } from "react";
+import { useCallback, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Layout from "../../Components/Layout/Layout";
-import { carregarConsultas, salvarConsultas } from "./dados";
+import {
+  listarAtendimentos,
+  atualizarStatusConsulta,
+  modalidades,
+  grupos,
+} from "../../services/atendimentos";
+import { listarProfissionais } from "../../services/profissionais";
+import { useCarregar } from "../../services/useCarregar";
+import { formatData } from "../../services/datas";
 import styles from "./ListagemConsultas.module.css";
 
-const abas = ["Todas", "Agendada", "Realizada", "Cancelada"];
+const abas = ["Todas", ...grupos];
 
-function formatData(d) {
-  return d ? d.split("-").reverse().join("/") : "—";
-}
+const rotuloAba = {
+  Todas: "Todos",
+  Agendado: "Agendados",
+  "Em andamento": "Em andamento",
+  Concluído: "Concluídos",
+  Cancelado: "Cancelados",
+};
 
 export default function ListagemConsultas() {
   const navigate = useNavigate();
-  const [lista, setLista] = useState(carregarConsultas);
   const [aba, setAba] = useState("Todas");
   const [busca, setBusca] = useState("");
+  const [profissionalId, setProfissionalId] = useState("");
+  const [modalidade, setModalidade] = useState("");
 
-  function mudarStatus(id, status) {
-    const nova = lista.map((c) => (c.id === id ? { ...c, status } : c));
-    salvarConsultas(nova);
-    setLista(nova);
+  const carregarAtendimentos = useCallback(
+    () => listarAtendimentos({ profissionalId, modalidade }),
+    [profissionalId, modalidade]
+  );
+  const { dados, carregando, erro, recarregar } = useCarregar(carregarAtendimentos);
+  const { dados: profissionais } = useCarregar(listarProfissionais);
+
+  const lista = dados ?? [];
+
+  async function mudarStatus(id, status) {
+    try {
+      await atualizarStatusConsulta(id, status);
+      recarregar();
+    } catch (e) {
+      alert(e.message);
+    }
   }
 
-  function contar(status) {
-    return status === "Todas" ? lista.length : lista.filter((c) => c.status === status).length;
+  if (carregando || erro) {
+    return (
+      <Layout>
+        <div className={styles.page}>
+          <p className={styles.sub}>
+            {carregando
+              ? "Carregando atendimentos..."
+              : `Não foi possível carregar os atendimentos: ${erro}`}
+          </p>
+        </div>
+      </Layout>
+    );
+  }
+
+  function contar(grupo) {
+    return grupo === "Todas" ? lista.length : lista.filter((c) => c.grupo === grupo).length;
   }
 
   const termo = busca.trim().toLowerCase();
   const visiveis = lista
-    .filter((c) => aba === "Todas" || c.status === aba)
+    .filter((c) => aba === "Todas" || c.grupo === aba)
     .filter(
       (c) =>
         !termo ||
         c.pacienteNome.toLowerCase().includes(termo) ||
         c.profissionalNome.toLowerCase().includes(termo) ||
-        c.motivo.toLowerCase().includes(termo)
-    )
-    .sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora));
+        c.detalhe.toLowerCase().includes(termo)
+    );
 
-  const classeStatus = {
-    Agendada: styles.agendada,
-    Realizada: styles.realizada,
-    Cancelada: styles.cancelada,
+  if (modalidade !== "EMERGENCIA") {
+    visiveis.sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora));
+  }
+
+  const classeGrupo = {
+    Agendado: styles.agendada,
+    "Em andamento": styles.andamento,
+    Concluído: styles.realizada,
+    Cancelado: styles.cancelada,
   };
 
   return (
@@ -53,32 +96,26 @@ export default function ListagemConsultas() {
 
         <div className={styles.head}>
           <div>
-            <h1 className={styles.title}>Consultas</h1>
+            <h1 className={styles.title}>Consultas e atendimentos</h1>
             <p className={styles.sub}>
-              Visão geral e gerenciamento das consultas da clínica.
+              Visão geral e gerenciamento dos atendimentos da clínica.
             </p>
           </div>
           <button
             className={styles.btnPrimary}
             onClick={() => navigate("/consultas/agendar")}
           >
-            + Agendar consulta
+            + Agendar atendimento
           </button>
         </div>
 
         <div className={styles.stats}>
-          <div className={styles.stat}>
-            <span>Agendadas</span>
-            <strong>{contar("Agendada")}</strong>
-          </div>
-          <div className={styles.stat}>
-            <span>Realizadas</span>
-            <strong>{contar("Realizada")}</strong>
-          </div>
-          <div className={styles.stat}>
-            <span>Canceladas</span>
-            <strong>{contar("Cancelada")}</strong>
-          </div>
+          {grupos.map((g) => (
+            <div key={g} className={styles.stat}>
+              <span>{rotuloAba[g]}</span>
+              <strong>{contar(g)}</strong>
+            </div>
+          ))}
         </div>
 
         <div className={styles.panel}>
@@ -90,7 +127,7 @@ export default function ListagemConsultas() {
                   className={aba === a ? `${styles.tab} ${styles.tabAtiva}` : styles.tab}
                   onClick={() => setAba(a)}
                 >
-                  {a === "Todas" ? "Todas" : `${a}s`}
+                  {rotuloAba[a]}
                   <span className={styles.count}>{contar(a)}</span>
                 </button>
               ))}
@@ -103,6 +140,34 @@ export default function ListagemConsultas() {
             />
           </div>
 
+          <div className={styles.filtros}>
+            <select
+              className={styles.input}
+              value={modalidade}
+              onChange={(e) => setModalidade(e.target.value)}
+            >
+              <option value="">Todas as modalidades</option>
+              {modalidades.map((m) => (
+                <option key={m.valor} value={m.valor}>
+                  {m.rotulo}
+                  {m.valor === "EMERGENCIA" ? " (por prioridade)" : ""}
+                </option>
+              ))}
+            </select>
+            <select
+              className={styles.input}
+              value={profissionalId}
+              onChange={(e) => setProfissionalId(e.target.value)}
+            >
+              <option value="">Todos os profissionais</option>
+              {(profissionais ?? []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nome}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div className={styles.tableWrap}>
             <table className={styles.table}>
               <thead>
@@ -110,7 +175,7 @@ export default function ListagemConsultas() {
                   <th>Data e horário</th>
                   <th>Paciente</th>
                   <th>Profissional</th>
-                  <th>Especialidade</th>
+                  <th>Modalidade</th>
                   <th>Motivo</th>
                   <th>Status</th>
                   <th>Ações</th>
@@ -125,36 +190,37 @@ export default function ListagemConsultas() {
                     </td>
                     <td>{c.pacienteNome}</td>
                     <td>{c.profissionalNome}</td>
-                    <td>{c.especialidade}</td>
-                    <td className={styles.motivo}>{c.motivo}</td>
+                    <td>{c.modalidadeRotulo}</td>
+                    <td className={styles.motivo}>{c.detalhe}</td>
                     <td>
-                      <span className={`${styles.badge} ${classeStatus[c.status]}`}>
-                        {c.status}
+                      <span className={`${styles.badge} ${classeGrupo[c.grupo]}`}>
+                        {c.situacaoRotulo}
                       </span>
                     </td>
                     <td>
                       <div className={styles.acoes}>
-                        {c.status === "Agendada" ? (
+                        {c.ehConsulta && (c.situacao === "AGENDADA" || c.situacao === "CONFIRMADA") && (
                           <>
                             <button
                               className={styles.btnMini}
-                              onClick={() => mudarStatus(c.id, "Realizada")}
+                              onClick={() => mudarStatus(c.id, "EM_ATENDIMENTO")}
                             >
-                              Realizar
+                              Iniciar
                             </button>
                             <button
                               className={`${styles.btnMini} ${styles.btnDanger}`}
-                              onClick={() => mudarStatus(c.id, "Cancelada")}
+                              onClick={() => mudarStatus(c.id, "CANCELADA")}
                             >
                               Cancelar
                             </button>
                           </>
-                        ) : (
+                        )}
+                        {c.ehConsulta && c.situacao === "EM_ATENDIMENTO" && (
                           <button
                             className={styles.btnMini}
-                            onClick={() => mudarStatus(c.id, "Agendada")}
+                            onClick={() => mudarStatus(c.id, "CONCLUIDA")}
                           >
-                            Reagendar
+                            Concluir
                           </button>
                         )}
                       </div>
@@ -164,7 +230,7 @@ export default function ListagemConsultas() {
                 {visiveis.length === 0 && (
                   <tr>
                     <td colSpan={7} className={styles.vazio}>
-                      Nenhuma consulta encontrada.
+                      Nenhum atendimento encontrado.
                     </td>
                   </tr>
                 )}
@@ -173,7 +239,7 @@ export default function ListagemConsultas() {
           </div>
 
           <div className={styles.footer}>
-            Mostrando {visiveis.length} de {lista.length} consultas
+            Mostrando {visiveis.length} de {lista.length} atendimentos
           </div>
         </div>
       </div>
