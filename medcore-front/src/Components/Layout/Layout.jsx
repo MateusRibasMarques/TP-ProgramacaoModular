@@ -1,14 +1,11 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import styles from "./Layout.module.css";
 
 const menu = [
   {
     secao: "PACIENTES",
-    itens: [
-      { label: "Listagem de pacientes", to: "/pacientes" },
-      { label: "Histórico médico", to: "/historico/00231" },
-    ],
+    itens: [{ label: "Listagem de pacientes", to: "/pacientes" }],
   },
   {
     secao: "PROFISSIONAIS",
@@ -24,6 +21,10 @@ const menu = [
       { label: "Dashboard de leitos", to: "/quartos" },
       { label: "Listagem de internações", to: "/internacoes" },
     ],
+  },
+  {
+    secao: "GESTÃO",
+    itens: [{ label: "Indicadores", to: "/indicadores" }],
   },
 ];
 

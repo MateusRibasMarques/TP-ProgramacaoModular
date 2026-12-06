@@ -10,6 +10,7 @@ import ListagemConsultas from "./Pages/Consultas/ListagemConsultas";
 import AgendamentoConsulta from "./Pages/Consultas/AgendamentoConsulta";
 import ListagemQuartos from "./Pages/Quartos/ListagemQuartos";
 import CadastroQuarto from "./Pages/Quartos/CadastroQuarto";
+import Indicadores from "./Pages/Indicadores/Indicadores";
 import ListagemInternacoes from "./Pages/Internacoes/ListagemInternacoes";
 import RegistroInternacao from "./Pages/Internacoes/RegistroInternacao";
 
@@ -35,6 +36,7 @@ function App() {
         <Route path="/quartos/novo" element={<CadastroQuarto key="novo" />} />
         <Route path="/quartos/editar/:id" element={<CadastroQuarto key="editar" />} />
         <Route path="/internacoes" element={<ListagemInternacoes />} />
+        <Route path="/indicadores" element={<Indicadores />} />
         <Route path="/internacoes/nova" element={<RegistroInternacao key="nova" />} />
         <Route path="/internacoes/editar/:id" element={<RegistroInternacao key="editar" />} />
       </Routes>
