@@ -51,22 +51,16 @@ Antes de rodar o backend, você precisa criar o banco de dados localmente.
    CREATE DATABASE clinicavida;
    ```
 
-3. No código do projeto, navegue até o arquivo `back/src/main/resources/application.properties`.
-4. Altere as credenciais de acesso para corresponderem ao seu usuário e senha do PostgreSQL local:
+3. Informe as credenciais do seu PostgreSQL por variáveis de ambiente antes de subir o backend. Sem elas, o backend usa o usuário `postgres` com a senha `postgres`. No PowerShell:
 
-   ```properties
-   spring.datasource.username=SEU_USUARIO_AQUI
-   spring.datasource.password=SUA_SENHA_AQUI
+   ```powershell
+   $env:DB_USERNAME = "SEU_USUARIO_AQUI"
+   $env:DB_PASSWORD = "SUA_SENHA_AQUI"
    ```
 
+   Para usar outro endereço de banco, defina também `DB_URL` (padrão: `jdbc:postgresql://localhost:5432/clinicavida`).
+
 **Observação:** O Hibernate está configurado com `ddl-auto=update`, então as tabelas serão criadas automaticamente quando você rodar o projeto pela primeira vez.
-
-Para não precisar editar o `application.properties` (e evitar commitar a sua senha por engano), você pode informar as credenciais por variáveis de ambiente antes de subir o backend. No PowerShell:
-
-```powershell
-$env:SPRING_DATASOURCE_USERNAME = "SEU_USUARIO_AQUI"
-$env:SPRING_DATASOURCE_PASSWORD = "SUA_SENHA_AQUI"
-```
 
 #### Dados de exemplo
 
@@ -138,13 +132,13 @@ Observações sobre o frontend:
 
 ### 5. Executando os testes
 
-Os testes unitários (JUnit 5 e Mockito) ficam em `back/src/test`. Para rodá-los, a partir da pasta `back`:
+Os testes (JUnit 5 e Mockito) ficam em `back/src/test`. Para rodá-los, a partir da pasta `back`:
 
 ```powershell
-.\mvnw test "-Dtest=!BackApplicationTests"
+.\mvnw test
 ```
 
-O teste `BackApplicationTests` sobe a aplicação inteira e por isso exige o PostgreSQL configurado; os demais não dependem de banco. Eles cobrem as regras de agendamento (conflitos de horário, de paciente e de sala cirúrgica, compatibilidade de especialidade e habilitação de cirurgiões), as internações (vagas, capacidade, alta e internação simultânea), as exceções personalizadas, os filtros e os indicadores.
+Os testes usam um banco H2 em memória configurado em `back/src/test/resources/application.properties`, então não é preciso ter o PostgreSQL instalado para executá-los. Eles cobrem as regras de agendamento (conflitos de horário, de paciente e de sala cirúrgica, compatibilidade de especialidade e habilitação de cirurgiões), as internações (vagas, capacidade, alta e internação simultânea), as transições de situação dos atendimentos, as exceções personalizadas, os filtros, os indicadores e as respostas de erro da API.
 
 ---
 
