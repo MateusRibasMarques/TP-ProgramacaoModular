@@ -31,6 +31,16 @@ public class AtendimentoEmergencia extends Atendimento {
         this.prioridade = prioridade;
     }
 
+    @Override
+    public String modalidade() {
+        return "EMERGENCIA";
+    }
+
+    @Override
+    public String situacaoNome() {
+        return situacao.name();
+    }
+
     public void iniciarAtendimento() {
         if (situacao != StatusAtendimentoEmergencia.AGUARDANDO_AVALIACAO) {
             throw new IllegalStateException("Atendimento não está aguardando avaliação.");

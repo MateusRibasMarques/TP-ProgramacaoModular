@@ -37,6 +37,16 @@ public class ProcedimentoCirurgico extends Atendimento {
         this.observacoesPreOperatorias = observacoesPreOperatorias;
     }
 
+    @Override
+    public String modalidade() {
+        return "CIRURGIA";
+    }
+
+    @Override
+    public String situacaoNome() {
+        return situacao.name();
+    }
+
     public void iniciarProcedimento() {
         if (situacao != StatusProcedimento.AGENDADO) {
             throw new IllegalStateException("Procedimento não está agendado.");

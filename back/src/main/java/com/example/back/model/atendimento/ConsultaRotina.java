@@ -10,6 +10,11 @@ import java.time.LocalTime;
 @Entity
 public class ConsultaRotina extends Consulta {
 
+    @Override
+    public String modalidade() {
+        return "CONSULTA_ROTINA";
+    }
+
     public ConsultaRotina() {
     }
 

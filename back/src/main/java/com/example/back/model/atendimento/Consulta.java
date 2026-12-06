@@ -25,6 +25,11 @@ public abstract class Consulta extends Atendimento {
         this.motivo = motivo;
     }
 
+    @Override
+    public String situacaoNome() {
+        return situacao.name();
+    }
+
     public String getMotivo() {
         return motivo;
     }

@@ -47,6 +47,10 @@ public abstract class Atendimento {
         this.profissionalResponsavel = profissionalResponsavel;
     }
 
+    public abstract String modalidade();
+
+    public abstract String situacaoNome();
+
     public Long getId() {
         return id;
     }

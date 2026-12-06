@@ -13,6 +13,11 @@ public class ConsultaEspecializada extends Consulta {
 
     private String especialidade;
 
+    @Override
+    public String modalidade() {
+        return "CONSULTA_ESPECIALIZADA";
+    }
+
     public ConsultaEspecializada() {
     }
 
