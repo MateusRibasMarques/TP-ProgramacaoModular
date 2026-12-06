@@ -152,7 +152,7 @@ Os testes usam um banco H2 em memória configurado em `back/src/test/resources/a
 | Profissionais | `GET /profissionais`, `GET /profissionais/{id}`, `POST /profissionais`, `PUT /profissionais/{id}`, `DELETE /profissionais/{id}` |
 | Quartos | `GET /quartos`, `GET /quartos/disponiveis`, `GET /quartos/{id}`, `POST /quartos`, `PUT /quartos/{id}`, `DELETE /quartos/{id}` |
 | Atendimentos | `GET /consultas` (filtros opcionais `pacienteId`, `profissionalId` e `situacao`), `GET /consultas/{id}`, `GET /consultas/paciente/{id}`, `GET /consultas/profissional/{id}`, `GET /consultas/emergencias/prioridade`, `POST /consultas`, `PUT /consultas/{id}/status?status=`, `DELETE /consultas/{id}` |
-| Internações | `GET /internacoes`, `GET /internacoes/{id}`, `POST /internacoes`, `PUT /internacoes/{id}/alta?dataAlta=` |
+| Internações | `GET /internacoes`, `GET /internacoes/ativas`, `GET /internacoes/{id}`, `POST /internacoes`, `PUT /internacoes/{id}/alta?dataAlta=` |
 | Indicadores | `GET /indicadores/consultas-realizadas?inicio=&fim=`, `GET /indicadores/atendimentos-por-modalidade`, `GET /indicadores/atendimentos-por-profissional`, `GET /indicadores/quartos` |
 
 Violações das regras de negócio retornam uma mensagem no campo `erro`: conflitos de agenda e quarto sem vagas retornam **409**, profissional incompatível e estados inválidos retornam **400**, e registros inexistentes retornam **404**.
