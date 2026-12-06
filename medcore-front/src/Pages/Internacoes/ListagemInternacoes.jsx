@@ -1,15 +1,16 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Layout from "../../Components/Layout/Layout";
-import { carregarInternacoes, formatData, hoje } from "./dados";
+import { listarInternacoes } from "../../services/internacoes";
+import { useCarregar } from "../../services/useCarregar";
+import { formatData, hoje } from "../../services/datas";
 import styles from "./ListagemInternacoes.module.css";
 
-const abas = ["Todas", "Ativa", "Em andamento", "Alta registrada"];
+const abas = ["Todas", "Ativa", "Alta registrada"];
 
 const rotuloAba = {
   Todas: "Todas",
   Ativa: "Ativas",
-  "Em andamento": "Em andamento",
   "Alta registrada": "Com alta",
 };
 
@@ -20,9 +21,25 @@ function dias(entrada, saida) {
 
 export default function ListagemInternacoes() {
   const navigate = useNavigate();
-  const [lista] = useState(carregarInternacoes);
+  const { dados, carregando, erro } = useCarregar(listarInternacoes);
   const [aba, setAba] = useState("Todas");
   const [busca, setBusca] = useState("");
+
+  const lista = dados ?? [];
+
+  if (carregando || erro) {
+    return (
+      <Layout>
+        <div className={styles.page}>
+          <p className={styles.sub}>
+            {carregando
+              ? "Carregando internações..."
+              : `Não foi possível carregar as internações: ${erro}`}
+          </p>
+        </div>
+      </Layout>
+    );
+  }
 
   function contar(status) {
     return status === "Todas" ? lista.length : lista.filter((i) => i.status === status).length;
@@ -42,13 +59,13 @@ export default function ListagemInternacoes() {
 
   const classeStatus = {
     Ativa: styles.ativa,
-    "Em andamento": styles.andamento,
     "Alta registrada": styles.alta,
   };
 
   const dataHoje = hoje();
-  const altasPrevistasHoje = lista.filter(
-    (i) => i.status !== "Alta registrada" && i.previsaoAlta === dataHoje
+  const altasPrevistasHoje = lista.filter((i) => !i.comAlta && i.previsaoAlta === dataHoje).length;
+  const previsoesVencidas = lista.filter(
+    (i) => !i.comAlta && i.previsaoAlta && i.previsaoAlta < dataHoje
   ).length;
 
   return (
@@ -76,16 +93,16 @@ export default function ListagemInternacoes() {
             <strong>{contar("Ativa")}</strong>
           </div>
           <div className={styles.stat}>
-            <span>Em andamento</span>
-            <strong>{contar("Em andamento")}</strong>
-          </div>
-          <div className={styles.stat}>
             <span>Altas registradas</span>
             <strong>{contar("Alta registrada")}</strong>
           </div>
           <div className={styles.stat}>
             <span>Altas previstas para hoje</span>
             <strong>{altasPrevistasHoje}</strong>
+          </div>
+          <div className={styles.stat}>
+            <span>Previsões vencidas</span>
+            <strong>{previsoesVencidas}</strong>
           </div>
         </div>
 
@@ -127,7 +144,7 @@ export default function ListagemInternacoes() {
               </thead>
               <tbody>
                 {visiveis.map((i) => {
-                  const comAlta = i.status === "Alta registrada";
+                  const comAlta = i.comAlta;
                   const atrasada = !comAlta && i.previsaoAlta && i.previsaoAlta < dataHoje;
                   return (
                     <tr key={i.id}>
@@ -171,7 +188,7 @@ export default function ListagemInternacoes() {
                             className={styles.btnMini}
                             onClick={() => navigate(`/internacoes/editar/${i.id}`)}
                           >
-                            {comAlta ? "Ver" : "Editar"}
+                            {comAlta ? "Ver" : "Detalhes"}
                           </button>
                           {!comAlta && (
                             <button
