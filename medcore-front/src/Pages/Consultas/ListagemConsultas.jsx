@@ -17,6 +17,7 @@ const abas = ["Todas", ...grupos];
 const rotuloAba = {
   Todas: "Todos",
   Agendado: "Agendados",
+  Aguardando: "Aguardando",
   "Em andamento": "Em andamento",
   Concluído: "Concluídos",
   Cancelado: "Cancelados",
@@ -82,6 +83,7 @@ export default function ListagemConsultas() {
 
   const classeGrupo = {
     Agendado: styles.agendada,
+    Aguardando: styles.aguardando,
     "Em andamento": styles.andamento,
     Concluído: styles.realizada,
     Cancelado: styles.cancelada,

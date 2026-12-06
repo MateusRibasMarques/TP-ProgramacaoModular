@@ -14,13 +14,13 @@ export const prioridades = [
   { valor: "CRITICA", rotulo: "Crítica" },
 ];
 
-export const grupos = ["Agendado", "Em andamento", "Concluído", "Cancelado"];
+export const grupos = ["Agendado", "Aguardando", "Em andamento", "Concluído", "Cancelado"];
 
 const situacoes = {
   AGENDADA: ["Agendada", "Agendado"],
   CONFIRMADA: ["Confirmada", "Agendado"],
   AGENDADO: ["Agendado", "Agendado"],
-  AGUARDANDO_AVALIACAO: ["Aguardando avaliação", "Agendado"],
+  AGUARDANDO_AVALIACAO: ["Aguardando avaliação", "Aguardando"],
   EM_ATENDIMENTO: ["Em atendimento", "Em andamento"],
   EM_ANDAMENTO: ["Em andamento", "Em andamento"],
   CONCLUIDA: ["Concluída", "Concluído"],
