@@ -232,4 +232,20 @@ class AtendimentoServiceTest {
 
         verify(atendimentoRepository, never()).save(any());
     }
+
+    @Test
+    void deveExigirPacienteNoAtendimento() {
+        ConsultaRotina consulta = new ConsultaRotina(DATA, HORARIO, null, clinicoGeral, null, "Check-up");
+
+        assertThrows(IllegalArgumentException.class, () -> atendimentoService.salvar(consulta));
+        verify(atendimentoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveExigirProfissionalNoAtendimento() {
+        ConsultaRotina consulta = new ConsultaRotina(DATA, HORARIO, paciente, null, null, "Check-up");
+
+        assertThrows(IllegalArgumentException.class, () -> atendimentoService.salvar(consulta));
+        verify(atendimentoRepository, never()).save(any());
+    }
 }

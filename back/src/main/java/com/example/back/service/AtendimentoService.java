@@ -42,6 +42,14 @@ public class AtendimentoService {
 
     @Transactional
     public Atendimento salvar(Atendimento atendimento) {
+        if (atendimento.getPaciente() == null || atendimento.getPaciente().getId() == null) {
+            throw new IllegalArgumentException("O atendimento deve estar associado a um paciente.");
+        }
+        if (atendimento.getProfissionalResponsavel() == null
+                || atendimento.getProfissionalResponsavel().getId() == null) {
+            throw new IllegalArgumentException("O atendimento deve estar associado a um profissional responsável.");
+        }
+
         atendimento.setPaciente(pacienteService.buscarPorId(atendimento.getPaciente().getId()));
         atendimento.setProfissionalResponsavel(
                 profissionalService.buscarPorId(atendimento.getProfissionalResponsavel().getId()));
