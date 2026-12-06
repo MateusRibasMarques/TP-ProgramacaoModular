@@ -1,27 +1,29 @@
-
 package com.example.back.service;
 
-import com.example.back.exceptions.TransicaoInvalidaException;
-import com.example.back.exceptions.PacienteJaInternadoException;
-import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.enums.StatusInternacao;
-import com.example.back.enums.StatusQuarto;
 import com.example.back.enums.TipoQuarto;
+import com.example.back.event.AltaRegistradaEvent;
+import com.example.back.exceptions.DadosInvalidosException;
+import com.example.back.exceptions.PacienteJaInternadoException;
 import com.example.back.exceptions.QuartoSemVagasException;
+import com.example.back.exceptions.TransicaoInvalidaException;
 import com.example.back.model.internacao.Internacao;
 import com.example.back.model.paciente.Paciente;
+import com.example.back.model.profissional.MedicoClinicoGeral;
 import com.example.back.model.profissional.Profissional;
 import com.example.back.model.quarto.Quarto;
 import com.example.back.repository.InternacaoRepository;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -30,6 +32,9 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class InternacaoServiceTest {
+
+    private static final LocalDate HOJE = LocalDate.of(2026, 12, 6);
+    private static final Clock RELOGIO = Clock.fixed(Instant.parse("2026-12-06T13:00:00Z"), ZoneOffset.UTC);
 
     @Mock
     private InternacaoRepository internacaoRepository;
@@ -43,7 +48,9 @@ class InternacaoServiceTest {
     @Mock
     private ProfissionalService profissionalService;
 
-    @InjectMocks
+    @Mock
+    private ApplicationEventPublisher eventos;
+
     private InternacaoService internacaoService;
 
     private Internacao internacao;
@@ -53,115 +60,84 @@ class InternacaoServiceTest {
 
     @BeforeEach
     void preparar() {
+        internacaoService = new InternacaoService(internacaoRepository, quartoService, pacienteService,
+                profissionalService, eventos, RELOGIO);
+
         quarto = new Quarto("101", "1", 1, TipoQuarto.ENFERMARIA);
         quarto.setId(1L);
+        paciente = new Paciente();
+        paciente.setId(1L);
+        profissional = new MedicoClinicoGeral("Ana", "CRM-1", "1", "a@x.com");
+        profissional.setId(1L);
 
-        paciente = mock(Paciente.class);
-        profissional = mock(Profissional.class);
+        internacao = new Internacao(paciente, profissional, quarto, HOJE.minusDays(1), HOJE.plusDays(3),
+                "Observação clínica");
+    }
 
-        internacao = new Internacao();
-        internacao.setPaciente(paciente);
-        internacao.setProfissionalResponsavel(profissional);
-        internacao.setQuarto(quarto);
+    private void prepararBuscas() {
+        when(pacienteService.buscarPorId(1L)).thenReturn(paciente);
+        when(profissionalService.buscarPorId(1L)).thenReturn(profissional);
+    }
+
+    private Internacao internacaoAtivaComId() {
+        quarto.adicionarPaciente();
+        internacao.setId(1L);
+        when(internacaoRepository.findById(1L)).thenReturn(Optional.of(internacao));
+        return internacao;
     }
 
     @Test
-    void deveRegistrarInternacaoComVagaDisponivel() {
-        when(paciente.getId()).thenReturn(1L);
-        when(profissional.getId()).thenReturn(1L);
-        when(pacienteService.buscarPorId(1L)).thenReturn(paciente);
-        when(profissionalService.buscarPorId(1L)).thenReturn(profissional);
-        when(quartoService.buscarPorId(1L)).thenReturn(quarto);
-        when(internacaoRepository.save(any(Internacao.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+    void deveRegistrarInternacaoOcupandoUmLeito() {
+        prepararBuscas();
+        when(quartoService.ocuparLeito(1L)).thenAnswer(i -> {
+            quarto.adicionarPaciente();
+            return quarto;
+        });
+        when(internacaoRepository.save(any(Internacao.class))).thenAnswer(i -> i.getArgument(0));
 
         Internacao resultado = internacaoService.registrarInternacao(internacao);
 
         assertEquals(StatusInternacao.ATIVA, resultado.getStatus());
         assertEquals(1, quarto.getOcupacaoAtual());
-        assertEquals(StatusQuarto.OCUPADO, quarto.getSituacao());
-
-        verify(quartoService).salvar(quarto);
         verify(internacaoRepository).save(internacao);
     }
 
     @Test
     void deveImpedirInternacaoSimultanea() {
-        when(paciente.getId()).thenReturn(1L);
-        when(profissional.getId()).thenReturn(1L);
-        when(pacienteService.buscarPorId(1L)).thenReturn(paciente);
-        when(profissionalService.buscarPorId(1L)).thenReturn(profissional);
-        when(internacaoRepository.existsByPaciente_IdAndStatus(
-                1L, StatusInternacao.ATIVA)).thenReturn(true);
+        prepararBuscas();
+        when(internacaoRepository.existsByPaciente_IdAndStatus(1L, StatusInternacao.ATIVA)).thenReturn(true);
 
-        assertThrows(PacienteJaInternadoException.class, () -> {
-            internacaoService.registrarInternacao(internacao);
-        });
+        assertThrows(PacienteJaInternadoException.class, () -> internacaoService.registrarInternacao(internacao));
 
-        verify(quartoService, never()).salvar(any());
+        verify(quartoService, never()).ocuparLeito(any());
         verify(internacaoRepository, never()).save(any());
     }
 
     @Test
     void deveImpedirInternacaoEmQuartoLotado() {
-        quarto.adicionarPaciente();
+        prepararBuscas();
+        when(quartoService.ocuparLeito(1L)).thenThrow(new QuartoSemVagasException("Quarto lotado."));
 
-        when(paciente.getId()).thenReturn(1L);
-        when(profissional.getId()).thenReturn(1L);
-        when(pacienteService.buscarPorId(1L)).thenReturn(paciente);
-        when(profissionalService.buscarPorId(1L)).thenReturn(profissional);
-        when(quartoService.buscarPorId(1L)).thenReturn(quarto);
-
-        assertThrows(QuartoSemVagasException.class, () -> {
-            internacaoService.registrarInternacao(internacao);
-        });
-
-        assertEquals(1, quarto.getOcupacaoAtual());
-
-        verify(quartoService, never()).salvar(any());
+        assertThrows(QuartoSemVagasException.class, () -> internacaoService.registrarInternacao(internacao));
         verify(internacaoRepository, never()).save(any());
     }
 
     @Test
-    void deveRegistrarAltaELiberarVaga() {
-        quarto.adicionarPaciente();
+    void deveImpedirDataDeEntradaFutura() {
+        internacao.setDataEntrada(HOJE.plusDays(1));
+        internacao.setDataPrevistaAlta(HOJE.plusDays(5));
 
-        internacao.setId(1L);
-        internacao.setStatus(StatusInternacao.ATIVA);
-
-        LocalDate dataAlta = LocalDate.now();
-
-        when(internacaoRepository.findById(1L))
-                .thenReturn(Optional.of(internacao));
-
-        when(internacaoRepository.save(any(Internacao.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-
-        Internacao resultado = internacaoService.registrarAlta(1L, dataAlta);
-
-        assertEquals(StatusInternacao.ALTA_REGISTRADA, resultado.getStatus());
-        assertEquals(dataAlta, resultado.getDataEfetivaAlta());
-        assertEquals(0, quarto.getOcupacaoAtual());
-        assertTrue(quarto.isDisponivel());
-        assertEquals(StatusQuarto.DISPONIVEL, quarto.getSituacao());
-
-        verify(quartoService).salvar(quarto);
-        verify(internacaoRepository).save(internacao);
+        assertThrows(DadosInvalidosException.class, () -> internacaoService.registrarInternacao(internacao));
+        verifyNoInteractions(quartoService);
     }
 
     @Test
-    void deveImpedirAltaDuplicada() {
-        internacao.setId(1L);
-        internacao.setStatus(StatusInternacao.ALTA_REGISTRADA);
+    void deveImpedirPrevisaoDeAltaAnteriorAEntrada() {
+        internacao.setDataEntrada(HOJE);
+        internacao.setDataPrevistaAlta(HOJE.minusDays(2));
 
-        when(internacaoRepository.findById(1L))
-                .thenReturn(Optional.of(internacao));
-
-        assertThrows(TransicaoInvalidaException.class, () -> {
-            internacaoService.registrarAlta(1L, LocalDate.now());
-        });
-
-        verify(quartoService, never()).salvar(any());
+        assertThrows(DadosInvalidosException.class, () -> internacaoService.registrarInternacao(internacao));
+        verifyNoInteractions(quartoService);
         verify(internacaoRepository, never()).save(any());
     }
 
@@ -182,37 +158,47 @@ class InternacaoServiceTest {
     }
 
     @Test
-    void deveImpedirPrevisaoDeAltaAnteriorAEntrada() {
-        when(paciente.getId()).thenReturn(1L);
-        when(profissional.getId()).thenReturn(1L);
-        internacao.setDataEntrada(LocalDate.of(2026, 12, 10));
-        internacao.setDataPrevistaAlta(LocalDate.of(2026, 12, 1));
+    void deveRegistrarAltaEPublicarEvento() {
+        internacaoAtivaComId();
+        when(internacaoRepository.save(any(Internacao.class))).thenAnswer(i -> i.getArgument(0));
 
-        assertThrows(DadosInvalidosException.class, () -> internacaoService.registrarInternacao(internacao));
-        verify(quartoService, never()).salvar(any());
+        Internacao resultado = internacaoService.registrarAlta(1L, HOJE);
+
+        assertEquals(StatusInternacao.ALTA_REGISTRADA, resultado.getStatus());
+        assertEquals(HOJE, resultado.getDataEfetivaAlta());
+        verify(eventos).publishEvent(new AltaRegistradaEvent(1L, 1L, 1L, HOJE));
+    }
+
+    @Test
+    void deveImpedirAltaDuplicada() {
+        internacaoAtivaComId();
+        internacao.registrarAlta(HOJE, HOJE);
+
+        assertThrows(TransicaoInvalidaException.class, () -> internacaoService.registrarAlta(1L, HOJE));
         verify(internacaoRepository, never()).save(any());
+        verifyNoInteractions(eventos);
     }
 
     @Test
     void deveImpedirAltaAnteriorAEntrada() {
-        quarto.adicionarPaciente();
-        internacao.setId(1L);
-        internacao.setStatus(StatusInternacao.ATIVA);
-        internacao.setDataEntrada(LocalDate.of(2026, 12, 10));
-        when(internacaoRepository.findById(1L)).thenReturn(Optional.of(internacao));
+        internacaoAtivaComId();
 
-        assertThrows(DadosInvalidosException.class,
-                () -> internacaoService.registrarAlta(1L, LocalDate.of(2026, 12, 1)));
-        assertEquals(1, quarto.getOcupacaoAtual());
-        verify(quartoService, never()).salvar(any());
-        verify(internacaoRepository, never()).save(any());
+        assertThrows(DadosInvalidosException.class, () -> internacaoService.registrarAlta(1L, HOJE.minusDays(5)));
+        assertTrue(internacao.isAtiva());
+        verifyNoInteractions(eventos);
+    }
+
+    @Test
+    void deveImpedirAltaFutura() {
+        internacaoAtivaComId();
+
+        assertThrows(DadosInvalidosException.class, () -> internacaoService.registrarAlta(1L, HOJE.plusDays(1)));
+        verifyNoInteractions(eventos);
     }
 
     @Test
     void deveExigirDataDaAlta() {
-        internacao.setId(1L);
-        internacao.setStatus(StatusInternacao.ATIVA);
-        when(internacaoRepository.findById(1L)).thenReturn(Optional.of(internacao));
+        internacaoAtivaComId();
 
         assertThrows(DadosInvalidosException.class, () -> internacaoService.registrarAlta(1L, null));
         verify(internacaoRepository, never()).save(any());

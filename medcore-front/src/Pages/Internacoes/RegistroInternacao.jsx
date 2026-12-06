@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import Layout from "../../Components/Layout/Layout";
 import {
   buscarInternacao,
+  listarIdsPacientesInternados,
   registrarInternacao,
   registrarAlta,
 } from "../../services/internacoes";
@@ -19,7 +20,12 @@ function carregarOpcoes() {
     listarPacientesBasico(),
     listarProfissionais(),
     listarQuartosDisponiveis(),
-  ]).then(([pacientes, profissionais, quartos]) => ({ pacientes, profissionais, quartos }));
+    listarIdsPacientesInternados(),
+  ]).then(([pacientes, profissionais, quartos, internados]) => ({
+    pacientes: pacientes.filter((p) => !internados.has(p.id)),
+    profissionais,
+    quartos,
+  }));
 }
 
 function NovaInternacao({ pacientes, profissionais, quartos }) {
@@ -51,6 +57,7 @@ function NovaInternacao({ pacientes, profissionais, quartos }) {
     if (!form.profissionalId) e.profissionalId = "Selecione o profissional";
     if (!form.quartoId) e.quartoId = "Selecione um quarto disponível";
     if (!form.dataEntrada) e.dataEntrada = "Informe a data de entrada";
+    else if (form.dataEntrada > hoje()) e.dataEntrada = "A data de entrada não pode ser futura";
     if (!form.previsaoAlta) e.previsaoAlta = "Informe a previsão de alta";
     else if (form.dataEntrada && form.previsaoAlta < form.dataEntrada)
       e.previsaoAlta = "A previsão deve ser após a entrada";
@@ -113,6 +120,9 @@ function NovaInternacao({ pacientes, profissionais, quartos }) {
                   </option>
                 ))}
               </select>
+              {pacientes.length === 0 && (
+                <span className={styles.erro}>Todos os pacientes cadastrados já estão internados.</span>
+              )}
             </Campo>
             <Campo label="Profissional responsável" erro={erros.profissionalId}>
               <select
@@ -153,6 +163,7 @@ function NovaInternacao({ pacientes, profissionais, quartos }) {
                 type="date"
                 className={styles.input}
                 value={form.dataEntrada}
+                max={hoje()}
                 onChange={(e) => alterar("dataEntrada", e.target.value)}
               />
             </Campo>
@@ -214,6 +225,10 @@ function DetalheInternacao({ internacao }) {
     }
     if (dataAlta < internacao.dataEntrada) {
       setErro("A alta deve ser após a entrada");
+      return;
+    }
+    if (dataAlta > hoje()) {
+      setErro("A data da alta não pode ser futura");
       return;
     }
     setSalvando(true);
@@ -335,6 +350,7 @@ function DetalheInternacao({ internacao }) {
                       className={styles.input}
                       value={dataAlta}
                       min={internacao.dataEntrada}
+                      max={hoje()}
                       onChange={(e) => setDataAlta(e.target.value)}
                     />
                   </Campo>

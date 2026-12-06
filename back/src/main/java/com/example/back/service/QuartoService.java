@@ -1,6 +1,5 @@
 package com.example.back.service;
 
-import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.exceptions.RecursoEmUsoException;
 import com.example.back.exceptions.RegistroDuplicadoException;
 import com.example.back.model.quarto.Quarto;
@@ -9,6 +8,7 @@ import com.example.back.repository.QuartoRepository;
 import com.example.back.util.Filtros;
 import com.example.back.util.Operacoes;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -28,31 +28,38 @@ public class QuartoService extends ServicoCrud<Quarto, Long> {
         return Operacoes.filtrar(repositorio.findAll(), Filtros.quartoComVaga());
     }
 
+    @Transactional
     public Quarto salvar(Quarto quarto) {
-        validarCapacidade(quarto.getCapacidadeMaxima());
-        if (quarto.getId() == null && quartoRepository.existsByNumeroIgnoreCase(quarto.getNumero())) {
+        quarto.setId(null);
+        quarto.validarCapacidade();
+        if (quartoRepository.existsByNumeroIgnoreCase(quarto.getNumero())) {
             throw new RegistroDuplicadoException("Já existe um quarto com este número.");
         }
         return repositorio.save(quarto);
     }
 
+    @Transactional
     public Quarto atualizar(Long id, Quarto quartoAtualizado) {
-        validarCapacidade(quartoAtualizado.getCapacidadeMaxima());
         Quarto quartoExistente = buscarPorId(id);
         if (quartoRepository.existsByNumeroIgnoreCaseAndIdNot(quartoAtualizado.getNumero(), id)) {
             throw new RegistroDuplicadoException("Já existe um quarto com este número.");
         }
-        quartoExistente.setNumero(quartoAtualizado.getNumero());
-        quartoExistente.setAndar(quartoAtualizado.getAndar());
-        quartoExistente.setCapacidadeMaxima(quartoAtualizado.getCapacidadeMaxima());
-        quartoExistente.setTipo(quartoAtualizado.getTipo());
+        quartoExistente.atualizarCom(quartoAtualizado);
         return repositorio.save(quartoExistente);
     }
 
-    private void validarCapacidade(Integer capacidade) {
-        if (capacidade == null || capacidade < 1) {
-            throw new DadosInvalidosException("A capacidade do quarto deve ser de pelo menos 1 leito.");
-        }
+    @Transactional
+    public Quarto ocuparLeito(Long quartoId) {
+        Quarto quarto = buscarPorId(quartoId);
+        quarto.adicionarPaciente();
+        return repositorio.save(quarto);
+    }
+
+    @Transactional
+    public Quarto liberarLeito(Long quartoId) {
+        Quarto quarto = buscarPorId(quartoId);
+        quarto.removerPaciente();
+        return repositorio.save(quarto);
     }
 
     @Override

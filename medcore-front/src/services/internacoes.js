@@ -29,6 +29,11 @@ export async function listarInternacoesDoPaciente(pacienteId) {
   return todas.filter((i) => String(i.pacienteId) === String(pacienteId));
 }
 
+export async function listarIdsPacientesInternados() {
+  const ativas = await api.get("/internacoes/ativas");
+  return new Set(ativas.map((i) => i.paciente?.id));
+}
+
 export async function buscarInternacao(id) {
   return paraFront(await api.get(`/internacoes/${id}`));
 }

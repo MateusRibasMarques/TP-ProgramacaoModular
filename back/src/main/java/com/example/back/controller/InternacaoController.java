@@ -25,6 +25,11 @@ public class InternacaoController {
         return internacaoService.listarTodos();
     }
 
+    @GetMapping("/ativas")
+    public List<Internacao> listarAtivas() {
+        return internacaoService.listarAtivas();
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<Internacao> buscarPorId(@PathVariable Long id) {
         return ResponseEntity.ok(internacaoService.buscarPorId(id));

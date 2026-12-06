@@ -1,9 +1,12 @@
 package com.example.back.model.internacao;
 
 import com.example.back.enums.StatusInternacao;
+import com.example.back.exceptions.DadosInvalidosException;
+import com.example.back.exceptions.TransicaoInvalidaException;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
 import com.example.back.model.quarto.Quarto;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 
@@ -12,6 +15,7 @@ import java.time.LocalDate;
 @Entity
 public class Internacao {
 
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -37,9 +41,12 @@ public class Internacao {
     @NotNull(message = "Informe a data prevista de alta.")
     private LocalDate dataPrevistaAlta;
 
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private LocalDate dataEfetivaAlta;
+
     private String observacoes;
 
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @Enumerated(EnumType.STRING)
     private StatusInternacao status = StatusInternacao.ATIVA;
 
@@ -53,6 +60,39 @@ public class Internacao {
         this.dataEntrada = dataEntrada;
         this.dataPrevistaAlta = dataPrevistaAlta;
         this.observacoes = observacoes;
+    }
+
+    public boolean isAtiva() {
+        return status == StatusInternacao.ATIVA;
+    }
+
+    public void validarDatas(LocalDate hoje) {
+        if (dataEntrada == null || dataPrevistaAlta == null) {
+            throw new DadosInvalidosException("Informe a data de entrada e a previsão de alta.");
+        }
+        if (dataEntrada.isAfter(hoje)) {
+            throw new DadosInvalidosException("A data de entrada não pode ser futura.");
+        }
+        if (dataPrevistaAlta.isBefore(dataEntrada)) {
+            throw new DadosInvalidosException("A previsão de alta não pode ser anterior à data de entrada.");
+        }
+    }
+
+    public void registrarAlta(LocalDate dataAlta, LocalDate hoje) {
+        if (!isAtiva()) {
+            throw new TransicaoInvalidaException("Esta internação já possui alta registrada.");
+        }
+        if (dataAlta == null) {
+            throw new DadosInvalidosException("Informe a data da alta.");
+        }
+        if (dataEntrada != null && dataAlta.isBefore(dataEntrada)) {
+            throw new DadosInvalidosException("A data da alta não pode ser anterior à data de entrada.");
+        }
+        if (dataAlta.isAfter(hoje)) {
+            throw new DadosInvalidosException("A data da alta não pode ser futura.");
+        }
+        this.status = StatusInternacao.ALTA_REGISTRADA;
+        this.dataEfetivaAlta = dataAlta;
     }
 
     public Long getId() {
@@ -107,10 +147,6 @@ public class Internacao {
         return dataEfetivaAlta;
     }
 
-    public void setDataEfetivaAlta(LocalDate dataEfetivaAlta) {
-        this.dataEfetivaAlta = dataEfetivaAlta;
-    }
-
     public String getObservacoes() {
         return observacoes;
     }
@@ -121,9 +157,5 @@ public class Internacao {
 
     public StatusInternacao getStatus() {
         return status;
-    }
-
-    public void setStatus(StatusInternacao status) {
-        this.status = status;
     }
 }

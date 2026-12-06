@@ -7,6 +7,7 @@ import {
   criarQuarto,
   atualizarQuarto,
   tiposQuarto,
+  limiteLeitos,
 } from "../../services/quartos";
 import { useCarregar } from "../../services/useCarregar";
 import styles from "./CadastroQuarto.module.css";
@@ -47,6 +48,8 @@ function FormularioQuarto({ id, inicial, quartos }) {
     if (form.andar === "") e.andar = "Informe o andar";
     if (!Number.isInteger(capacidade) || capacidade < 1)
       e.capacidade = "Informe ao menos 1 leito";
+    else if (capacidade > limiteLeitos[form.tipo])
+      e.capacidade = `Quartos do tipo ${form.tipo} comportam no máximo ${limiteLeitos[form.tipo]} ${limiteLeitos[form.tipo] === 1 ? "leito" : "leitos"}`;
     else if (capacidade < ocupados)
       e.capacidade = `Há ${ocupados} paciente(s) internado(s) neste quarto`;
     setErros(e);
@@ -118,6 +121,7 @@ function FormularioQuarto({ id, inicial, quartos }) {
               <input
                 type="number"
                 min="1"
+                max={limiteLeitos[form.tipo]}
                 className={styles.input}
                 value={form.capacidade}
                 onChange={(e) => alterar("capacidade", e.target.value)}

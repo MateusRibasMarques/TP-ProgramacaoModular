@@ -52,8 +52,7 @@ public class IndicadorService {
         for (StatusQuarto s : StatusQuarto.values()) {
             resultado.put(s, 0L);
         }
-        resultado.putAll(Operacoes.contarPor(quartoRepository.findAll(),
-                (Quarto q) -> q.isDisponivel() ? StatusQuarto.DISPONIVEL : StatusQuarto.OCUPADO));
+        resultado.putAll(Operacoes.contarPor(quartoRepository.findAll(), Quarto::getSituacao));
         return resultado;
     }
 }

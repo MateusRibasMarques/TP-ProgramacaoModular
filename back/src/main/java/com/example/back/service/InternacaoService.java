@@ -2,16 +2,18 @@
 package com.example.back.service;
 
 import com.example.back.enums.StatusInternacao;
+import com.example.back.event.AltaRegistradaEvent;
 import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.exceptions.PacienteJaInternadoException;
-import com.example.back.exceptions.TransicaoInvalidaException;
 import com.example.back.model.internacao.Internacao;
-import com.example.back.model.quarto.Quarto;
 import com.example.back.repository.InternacaoRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 
 @Service
 public class InternacaoService extends ServicoCrud<Internacao, Long> {
@@ -20,16 +22,26 @@ public class InternacaoService extends ServicoCrud<Internacao, Long> {
     private final QuartoService quartoService;
     private final PacienteService pacienteService;
     private final ProfissionalService profissionalService;
+    private final ApplicationEventPublisher eventos;
+    private final Clock relogio;
 
     public InternacaoService(InternacaoRepository internacaoRepository,
             QuartoService quartoService,
             PacienteService pacienteService,
-            ProfissionalService profissionalService) {
+            ProfissionalService profissionalService,
+            ApplicationEventPublisher eventos,
+            Clock relogio) {
         super(internacaoRepository, "Internação não encontrada.");
         this.internacaoRepository = internacaoRepository;
         this.quartoService = quartoService;
         this.pacienteService = pacienteService;
         this.profissionalService = profissionalService;
+        this.eventos = eventos;
+        this.relogio = relogio;
+    }
+
+    public List<Internacao> listarAtivas() {
+        return internacaoRepository.findByStatus(StatusInternacao.ATIVA);
     }
 
     @Transactional
@@ -44,54 +56,29 @@ public class InternacaoService extends ServicoCrud<Internacao, Long> {
         if (internacao.getQuarto() == null || internacao.getQuarto().getId() == null) {
             throw new DadosInvalidosException("A internação deve estar associada a um quarto.");
         }
-        if (internacao.getDataEntrada() != null && internacao.getDataPrevistaAlta() != null
-                && internacao.getDataPrevistaAlta().isBefore(internacao.getDataEntrada())) {
-            throw new DadosInvalidosException("A previsão de alta não pode ser anterior à data de entrada.");
-        }
+        internacao.validarDatas(LocalDate.now(relogio));
 
+        internacao.setId(null);
         internacao.setPaciente(pacienteService.buscarPorId(internacao.getPaciente().getId()));
         internacao.setProfissionalResponsavel(
                 profissionalService.buscarPorId(internacao.getProfissionalResponsavel().getId()));
 
-        boolean possuiInternacaoAtiva = internacaoRepository.existsByPaciente_IdAndStatus(
-                internacao.getPaciente().getId(), StatusInternacao.ATIVA);
-
-        if (possuiInternacaoAtiva) {
+        if (internacaoRepository.existsByPaciente_IdAndStatus(internacao.getPaciente().getId(),
+                StatusInternacao.ATIVA)) {
             throw new PacienteJaInternadoException("O paciente já possui uma internação ativa.");
         }
 
-        Quarto quarto = quartoService.buscarPorId(internacao.getQuarto().getId());
-        quarto.adicionarPaciente();
-        quartoService.salvar(quarto);
-
-        internacao.setQuarto(quarto);
-        internacao.setStatus(StatusInternacao.ATIVA);
-
+        internacao.setQuarto(quartoService.ocuparLeito(internacao.getQuarto().getId()));
         return internacaoRepository.save(internacao);
     }
 
     @Transactional
     public Internacao registrarAlta(Long id, LocalDate dataEfetivaAlta) {
         Internacao internacao = buscarPorId(id);
-
-        if (internacao.getStatus() == StatusInternacao.ALTA_REGISTRADA) {
-            throw new TransicaoInvalidaException("Esta internação já possui alta registrada.");
-        }
-
-        if (dataEfetivaAlta == null) {
-            throw new DadosInvalidosException("Informe a data da alta.");
-        }
-        if (internacao.getDataEntrada() != null && dataEfetivaAlta.isBefore(internacao.getDataEntrada())) {
-            throw new DadosInvalidosException("A data da alta não pode ser anterior à data de entrada.");
-        }
-
-        internacao.setStatus(StatusInternacao.ALTA_REGISTRADA);
-        internacao.setDataEfetivaAlta(dataEfetivaAlta);
-
-        Quarto quarto = internacao.getQuarto();
-        quarto.removerPaciente();
-        quartoService.salvar(quarto);
-
-        return internacaoRepository.save(internacao);
+        internacao.registrarAlta(dataEfetivaAlta, LocalDate.now(relogio));
+        Internacao salva = internacaoRepository.save(internacao);
+        eventos.publishEvent(new AltaRegistradaEvent(salva.getId(), salva.getPaciente().getId(),
+                salva.getQuarto().getId(), dataEfetivaAlta));
+        return salva;
     }
 }

@@ -1,9 +1,11 @@
-
 package com.example.back.model.quarto;
 
 import com.example.back.enums.StatusQuarto;
 import com.example.back.enums.TipoQuarto;
+import com.example.back.exceptions.CapacidadeInsuficienteException;
+import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.exceptions.QuartoSemVagasException;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -27,14 +29,12 @@ public class Quarto {
     @Min(value = 1, message = "A capacidade do quarto deve ser de pelo menos 1 leito.")
     private Integer capacidadeMaxima;
 
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Integer ocupacaoAtual = 0;
 
     @NotNull(message = "Informe o tipo do quarto.")
     @Enumerated(EnumType.STRING)
     private TipoQuarto tipo;
-
-    @Enumerated(EnumType.STRING)
-    private StatusQuarto situacao = StatusQuarto.DISPONIVEL;
 
     public Quarto() {
     }
@@ -47,27 +47,51 @@ public class Quarto {
     }
 
     public boolean isDisponivel() {
-        return this.ocupacaoAtual < this.capacidadeMaxima;
+        return ocupacaoAtual < capacidadeMaxima;
+    }
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public StatusQuarto getSituacao() {
+        return isDisponivel() ? StatusQuarto.DISPONIVEL : StatusQuarto.OCUPADO;
+    }
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public int getLeitosLivres() {
+        return Math.max(0, capacidadeMaxima - ocupacaoAtual);
+    }
+
+    public void validarCapacidade() {
+        if (capacidadeMaxima == null || capacidadeMaxima < 1) {
+            throw new DadosInvalidosException("A capacidade do quarto deve ser de pelo menos 1 leito.");
+        }
+        if (tipo != null) {
+            tipo.validarCapacidade(capacidadeMaxima);
+        }
+        if (capacidadeMaxima < ocupacaoAtual) {
+            throw new CapacidadeInsuficienteException("O quarto possui " + ocupacaoAtual
+                    + " paciente(s) internado(s); a capacidade não pode ser menor que a ocupação atual.");
+        }
+    }
+
+    public void atualizarCom(Quarto dados) {
+        this.numero = dados.numero;
+        this.andar = dados.andar;
+        this.tipo = dados.tipo;
+        this.capacidadeMaxima = dados.capacidadeMaxima;
+        validarCapacidade();
     }
 
     public void adicionarPaciente() {
         if (!isDisponivel()) {
-            throw new QuartoSemVagasException("O quarto já atingiu sua capacidade máxima.");
+            throw new QuartoSemVagasException("O quarto " + numero + " já atingiu sua capacidade máxima.");
         }
-
-        this.ocupacaoAtual++;
-
-        if (this.ocupacaoAtual.equals(this.capacidadeMaxima)) {
-            this.situacao = StatusQuarto.OCUPADO;
-        }
+        ocupacaoAtual++;
     }
 
     public void removerPaciente() {
-        if (this.ocupacaoAtual > 0) {
-            this.ocupacaoAtual--;
+        if (ocupacaoAtual > 0) {
+            ocupacaoAtual--;
         }
-
-        this.situacao = StatusQuarto.DISPONIVEL;
     }
 
     public Long getId() {
@@ -106,23 +130,11 @@ public class Quarto {
         return ocupacaoAtual;
     }
 
-    public void setOcupacaoAtual(Integer ocupacaoAtual) {
-        this.ocupacaoAtual = ocupacaoAtual;
-    }
-
     public TipoQuarto getTipo() {
         return tipo;
     }
 
     public void setTipo(TipoQuarto tipo) {
         this.tipo = tipo;
-    }
-
-    public StatusQuarto getSituacao() {
-        return situacao;
-    }
-
-    public void setSituacao(StatusQuarto situacao) {
-        this.situacao = situacao;
     }
 }

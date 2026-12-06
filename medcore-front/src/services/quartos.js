@@ -2,6 +2,8 @@ import { api } from "./api";
 
 export const tiposQuarto = ["Enfermaria", "Apartamento", "UTI"];
 
+export const limiteLeitos = { Enfermaria: 6, Apartamento: 2, UTI: 1 };
+
 const tipoParaApi = { Enfermaria: "ENFERMARIA", Apartamento: "APARTAMENTO", UTI: "UTI" };
 const tipoParaFront = { ENFERMARIA: "Enfermaria", APARTAMENTO: "Apartamento", UTI: "UTI" };
 
@@ -15,8 +17,8 @@ function paraFront(q) {
     capacidade,
     tipo: tipoParaFront[q.tipo] ?? q.tipo,
     ocupados,
-    livres: Math.max(0, capacidade - ocupados),
-    status: ocupados >= capacidade ? "Ocupado" : "Disponível",
+    livres: q.leitosLivres ?? Math.max(0, capacidade - ocupados),
+    status: q.situacao === "OCUPADO" ? "Ocupado" : "Disponível",
   };
 }
 
