@@ -23,6 +23,11 @@ public class QuartoController {
         return quartoService.listarTodos();
     }
 
+    @GetMapping("/disponiveis")
+    public List<Quarto> listarDisponiveis() {
+        return quartoService.listarDisponiveis();
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<Quarto> buscarPorId(@PathVariable Long id) {
         return ResponseEntity.ok(quartoService.buscarPorId(id));

@@ -2,6 +2,8 @@ package com.example.back.service;
 
 import com.example.back.model.quarto.Quarto;
 import com.example.back.repository.QuartoRepository;
+import com.example.back.util.Filtros;
+import com.example.back.util.Operacoes;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 
@@ -18,6 +20,10 @@ public class QuartoService {
 
     public List<Quarto> listarTodos() {
         return quartoRepository.findAll();
+    }
+
+    public List<Quarto> listarDisponiveis() {
+        return Operacoes.filtrar(quartoRepository.findAll(), Filtros.quartoComVaga());
     }
 
     public Quarto buscarPorId(Long id) {
