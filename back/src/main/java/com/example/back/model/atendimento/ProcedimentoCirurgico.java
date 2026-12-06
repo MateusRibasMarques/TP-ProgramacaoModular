@@ -13,6 +13,7 @@ public class ProcedimentoCirurgico extends Atendimento {
 
     private String descricao;
     private String tipoCirurgia;
+    private String salaCirurgica;
     private String observacoesPreOperatorias;
     private String observacoesPosOperatorias;
 
@@ -28,10 +29,11 @@ public class ProcedimentoCirurgico extends Atendimento {
     public ProcedimentoCirurgico(LocalDate data, LocalTime horario, Paciente paciente,
                                  Profissional profissionalResponsavel, String observacoes,
                                  String descricao, String tipoCirurgia,
-                                 String observacoesPreOperatorias) {
+                                 String observacoesPreOperatorias, String salaCirurgica) {
         super(data, horario, paciente, profissionalResponsavel, observacoes);
         this.descricao = descricao;
         this.tipoCirurgia = tipoCirurgia;
+        this.salaCirurgica = salaCirurgica;
         this.observacoesPreOperatorias = observacoesPreOperatorias;
     }
 
@@ -77,6 +79,14 @@ public class ProcedimentoCirurgico extends Atendimento {
 
     public void setTipoCirurgia(String tipoCirurgia) {
         this.tipoCirurgia = tipoCirurgia;
+    }
+
+    public String getSalaCirurgica() {
+        return salaCirurgica;
+    }
+
+    public void setSalaCirurgica(String salaCirurgica) {
+        this.salaCirurgica = salaCirurgica;
     }
 
     public String getObservacoesPreOperatorias() {

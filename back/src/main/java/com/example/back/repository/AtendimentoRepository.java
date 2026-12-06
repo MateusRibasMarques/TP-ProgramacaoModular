@@ -11,4 +11,6 @@ import java.time.LocalTime;
 public interface AtendimentoRepository extends JpaRepository<Atendimento, Long> {
 
     boolean existsByProfissionalResponsavelIdAndDataAndHorario(Long profissionalId, LocalDate data, LocalTime horario);
+
+    boolean existsByPacienteIdAndDataAndHorario(Long pacienteId, LocalDate data, LocalTime horario);
 }

@@ -1,11 +1,15 @@
 package com.example.back.service;
 
 import com.example.back.enums.StatusConsulta;
+import com.example.back.exeptions.AtendimentoIndisponivelException;
 import com.example.back.model.atendimento.Atendimento;
 import com.example.back.model.atendimento.Consulta;
+import com.example.back.model.atendimento.ProcedimentoCirurgico;
 import com.example.back.repository.AtendimentoRepository;
+import com.example.back.repository.ProcedimentoCirurgicoRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -13,9 +17,18 @@ import java.util.List;
 public class AtendimentoService {
 
     private final AtendimentoRepository atendimentoRepository;
+    private final ProcedimentoCirurgicoRepository procedimentoCirurgicoRepository;
+    private final PacienteService pacienteService;
+    private final ProfissionalService profissionalService;
 
-    public AtendimentoService(AtendimentoRepository atendimentoRepository) {
+    public AtendimentoService(AtendimentoRepository atendimentoRepository,
+            ProcedimentoCirurgicoRepository procedimentoCirurgicoRepository,
+            PacienteService pacienteService,
+            ProfissionalService profissionalService) {
         this.atendimentoRepository = atendimentoRepository;
+        this.procedimentoCirurgicoRepository = procedimentoCirurgicoRepository;
+        this.pacienteService = pacienteService;
+        this.profissionalService = profissionalService;
     }
 
     public List<Atendimento> listarTodos() {
@@ -27,22 +40,64 @@ public class AtendimentoService {
                 .orElseThrow(() -> new EntityNotFoundException("Atendimento não encontrado."));
     }
 
+    @Transactional
     public Atendimento salvar(Atendimento atendimento) {
-        // Regra de Negócio: Um profissional não poderá possuir dois atendimentos agendados para o mesmo horário
-        boolean conflitoHorario = atendimentoRepository.existsByProfissionalResponsavelIdAndDataAndHorario(
-                atendimento.getProfissionalResponsavel().getId(),
-                atendimento.getData(),
-                atendimento.getHorario()
-        );
+        atendimento.setPaciente(pacienteService.buscarPorId(atendimento.getPaciente().getId()));
+        atendimento.setProfissionalResponsavel(
+                profissionalService.buscarPorId(atendimento.getProfissionalResponsavel().getId()));
 
-        if (conflitoHorario) {
-            throw new IllegalStateException("O profissional já possui um atendimento agendado para este horário.");
-        }
-
-        // Valida se o profissional possui atribuição compatível com o atendimento (Polimorfismo)
         atendimento.getProfissionalResponsavel().validarAtendimento(atendimento);
 
+        validarDisponibilidadeProfissional(atendimento);
+        validarDisponibilidadePaciente(atendimento);
+
+        if (atendimento instanceof ProcedimentoCirurgico procedimento) {
+            validarDisponibilidadeSalaCirurgica(procedimento);
+        }
+
         return atendimentoRepository.save(atendimento);
+    }
+
+    private void validarDisponibilidadeProfissional(Atendimento atendimento) {
+        boolean profissionalOcupado = atendimentoRepository.existsByProfissionalResponsavelIdAndDataAndHorario(
+                atendimento.getProfissionalResponsavel().getId(),
+                atendimento.getData(),
+                atendimento.getHorario());
+
+        if (profissionalOcupado) {
+            throw new AtendimentoIndisponivelException(
+                    "O profissional já possui um atendimento agendado para este horário.");
+        }
+    }
+
+    private void validarDisponibilidadePaciente(Atendimento atendimento) {
+        boolean pacienteOcupado = atendimentoRepository.existsByPacienteIdAndDataAndHorario(
+                atendimento.getPaciente().getId(),
+                atendimento.getData(),
+                atendimento.getHorario());
+
+        if (pacienteOcupado) {
+            throw new AtendimentoIndisponivelException(
+                    "O paciente já possui um atendimento agendado para este horário.");
+        }
+    }
+
+    private void validarDisponibilidadeSalaCirurgica(ProcedimentoCirurgico procedimento) {
+        String sala = procedimento.getSalaCirurgica();
+
+        if (sala == null || sala.isBlank()) {
+            throw new IllegalArgumentException("A sala cirúrgica deve ser informada.");
+        }
+
+        boolean salaReservada = procedimentoCirurgicoRepository.existsBySalaCirurgicaAndDataAndHorario(
+                sala,
+                procedimento.getData(),
+                procedimento.getHorario());
+
+        if (salaReservada) {
+            throw new AtendimentoIndisponivelException(
+                    "A sala cirúrgica já está reservada para este horário.");
+        }
     }
 
     public Consulta atualizarStatusConsulta(Long id, StatusConsulta novoStatus) {
@@ -54,7 +109,6 @@ public class AtendimentoService {
 
         StatusConsulta statusAtual = consulta.getSituacao();
 
-        // Regra de Negócio: Impedir alterações incompatíveis com o andamento do atendimento
         if (statusAtual == StatusConsulta.CONCLUIDA || statusAtual == StatusConsulta.CANCELADA) {
             throw new IllegalStateException("Não é possível alterar o status de uma consulta já concluída ou cancelada.");
         }
