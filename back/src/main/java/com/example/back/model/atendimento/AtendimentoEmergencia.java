@@ -4,6 +4,7 @@ import com.example.back.enums.AcaoAtendimento;
 import com.example.back.enums.ModalidadeAtendimento;
 import com.example.back.enums.PrioridadeAtendimento;
 import com.example.back.enums.StatusAtendimentoEmergencia;
+import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.exceptions.ProfissionalIncompativelException;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
@@ -11,7 +12,9 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Set;
 
@@ -64,7 +67,19 @@ public class AtendimentoEmergencia extends Atendimento {
 
     @Override
     public boolean ocupaAgenda() {
-        return situacao.ocupaAgenda();
+        return false;
+    }
+
+    @Override
+    public Duration duracaoPrevista() {
+        return Duration.ofMinutes(30);
+    }
+
+    @Override
+    public void validarDataAgendamento(LocalDateTime agora) {
+        if (!agora.toLocalDate().equals(getData())) {
+            throw new DadosInvalidosException("O atendimento de emergência deve ser registrado com a data de hoje.");
+        }
     }
 
     @Override

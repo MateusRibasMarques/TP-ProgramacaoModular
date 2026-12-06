@@ -2,6 +2,7 @@ package com.example.back.service;
 
 import com.example.back.enums.AcaoAtendimento;
 import com.example.back.enums.StatusConsulta;
+import com.example.back.enums.StatusInternacao;
 import com.example.back.exceptions.AtendimentoIndisponivelException;
 import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.exceptions.TransicaoInvalidaException;
@@ -9,27 +10,41 @@ import com.example.back.model.atendimento.Atendimento;
 import com.example.back.model.atendimento.Consulta;
 import com.example.back.model.atendimento.ProcedimentoCirurgico;
 import com.example.back.repository.AtendimentoRepository;
-import com.example.back.repository.ProcedimentoCirurgicoRepository;
+import com.example.back.repository.InternacaoRepository;
+import com.example.back.util.Filtros;
+import com.example.back.util.Operacoes;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.function.Predicate;
 
 @Service
 public class AtendimentoService extends ServicoCrud<Atendimento, Long> {
 
+    private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
+
     private final AtendimentoRepository atendimentoRepository;
-    private final ProcedimentoCirurgicoRepository procedimentoCirurgicoRepository;
+    private final InternacaoRepository internacaoRepository;
     private final PacienteService pacienteService;
     private final ProfissionalService profissionalService;
+    private final Clock relogio;
 
     public AtendimentoService(AtendimentoRepository atendimentoRepository,
-            ProcedimentoCirurgicoRepository procedimentoCirurgicoRepository,
+            InternacaoRepository internacaoRepository,
             PacienteService pacienteService,
-            ProfissionalService profissionalService) {
+            ProfissionalService profissionalService,
+            Clock relogio) {
         super(atendimentoRepository, "Atendimento não encontrado.");
         this.atendimentoRepository = atendimentoRepository;
-        this.procedimentoCirurgicoRepository = procedimentoCirurgicoRepository;
+        this.internacaoRepository = internacaoRepository;
         this.pacienteService = pacienteService;
         this.profissionalService = profissionalService;
+        this.relogio = relogio;
     }
 
     @Transactional
@@ -41,63 +56,58 @@ public class AtendimentoService extends ServicoCrud<Atendimento, Long> {
                 || atendimento.getProfissionalResponsavel().getId() == null) {
             throw new DadosInvalidosException("O atendimento deve estar associado a um profissional responsável.");
         }
+        if (atendimento.getData() == null || atendimento.getHorario() == null) {
+            throw new DadosInvalidosException("Informe a data e o horário do atendimento.");
+        }
 
         atendimento.setPaciente(pacienteService.buscarPorId(atendimento.getPaciente().getId()));
         atendimento.setProfissionalResponsavel(
                 profissionalService.buscarPorId(atendimento.getProfissionalResponsavel().getId()));
 
         atendimento.validarProfissional(atendimento.getProfissionalResponsavel());
+        atendimento.validarDataAgendamento(LocalDateTime.now(relogio));
 
-        validarDisponibilidadeProfissional(atendimento);
-        validarDisponibilidadePaciente(atendimento);
-
-        if (atendimento instanceof ProcedimentoCirurgico procedimento) {
-            validarDisponibilidadeSalaCirurgica(procedimento);
+        if (atendimento instanceof ProcedimentoCirurgico procedimento
+                && (procedimento.getSalaCirurgica() == null || procedimento.getSalaCirurgica().isBlank())) {
+            throw new DadosInvalidosException("A sala cirúrgica deve ser informada.");
         }
+
+        validarInternacaoDoPaciente(atendimento);
+        validarConflitosDeAgenda(atendimento);
 
         return atendimentoRepository.save(atendimento);
     }
 
-    private void validarDisponibilidadeProfissional(Atendimento atendimento) {
-        boolean profissionalOcupado = atendimentoRepository.existsByProfissionalResponsavelIdAndDataAndHorario(
-                atendimento.getProfissionalResponsavel().getId(),
-                atendimento.getData(),
-                atendimento.getHorario());
-
-        if (profissionalOcupado) {
+    private void validarInternacaoDoPaciente(Atendimento atendimento) {
+        if (atendimento.permitidoDuranteInternacao()) {
+            return;
+        }
+        if (internacaoRepository.existsByPaciente_IdAndStatus(atendimento.getPaciente().getId(), StatusInternacao.ATIVA)) {
             throw new AtendimentoIndisponivelException(
-                    "O profissional já possui um atendimento agendado para este horário.");
+                    "O paciente está internado: consultas ambulatoriais só podem ser agendadas após a alta.");
         }
     }
 
-    private void validarDisponibilidadePaciente(Atendimento atendimento) {
-        boolean pacienteOcupado = atendimentoRepository.existsByPacienteIdAndDataAndHorario(
-                atendimento.getPaciente().getId(),
-                atendimento.getData(),
-                atendimento.getHorario());
+    private void validarConflitosDeAgenda(Atendimento novo) {
+        List<Atendimento> conflitantes = Operacoes.filtrar(
+                atendimentoRepository.findByDataBetween(novo.getData().minusDays(1), novo.getData().plusDays(1)),
+                Filtros.conflitantesCom(novo));
 
-        if (pacienteOcupado) {
-            throw new AtendimentoIndisponivelException(
-                    "O paciente já possui um atendimento agendado para este horário.");
+        exigirLivre(conflitantes, Filtros.porProfissional(novo.getProfissionalResponsavel().getId()),
+                "O profissional já possui um atendimento");
+        exigirLivre(conflitantes, Filtros.porPaciente(novo.getPaciente().getId()),
+                "O paciente já possui um atendimento");
+        if (novo instanceof ProcedimentoCirurgico procedimento) {
+            exigirLivre(conflitantes, Filtros.naSalaCirurgica(procedimento.getSalaCirurgica()),
+                    "A sala cirúrgica já está reservada");
         }
     }
 
-    private void validarDisponibilidadeSalaCirurgica(ProcedimentoCirurgico procedimento) {
-        String sala = procedimento.getSalaCirurgica();
-
-        if (sala == null || sala.isBlank()) {
-            throw new DadosInvalidosException("A sala cirúrgica deve ser informada.");
-        }
-
-        boolean salaReservada = procedimentoCirurgicoRepository.existsBySalaCirurgicaAndDataAndHorario(
-                sala,
-                procedimento.getData(),
-                procedimento.getHorario());
-
-        if (salaReservada) {
-            throw new AtendimentoIndisponivelException(
-                    "A sala cirúrgica já está reservada para este horário.");
-        }
+    private void exigirLivre(List<Atendimento> conflitantes, Predicate<Atendimento> criterio, String mensagem) {
+        conflitantes.stream().filter(criterio).findFirst().ifPresent(existente -> {
+            throw new AtendimentoIndisponivelException(mensagem + " em " + existente.getData().format(DIA)
+                    + " das " + existente.getInicio().format(HORA) + " às " + existente.getFim().format(HORA) + ".");
+        });
     }
 
     @Transactional

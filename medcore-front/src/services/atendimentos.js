@@ -59,6 +59,7 @@ function paraFront(a) {
         : modalidade?.rotulo ?? a.tipoAtendimento,
     data: a.data,
     hora: a.horario ? a.horario.slice(0, 5) : "",
+    horaFim: a.tipoAtendimento !== "EMERGENCIA" && a.fim ? a.fim.slice(11, 16) : "",
     pacienteId: a.paciente?.id,
     pacienteNome: a.paciente?.nome ?? "",
     profissionalId: a.profissionalResponsavel?.id,
@@ -121,6 +122,7 @@ export function agendarAtendimento(form, paciente, profissional) {
     corpo.descricao = form.descricao;
     corpo.tipoCirurgia = form.tipoCirurgia;
     corpo.salaCirurgica = form.salaCirurgica;
+    corpo.duracaoEstimadaMinutos = Number(form.duracaoEstimadaMinutos);
     corpo.observacoesPreOperatorias = form.observacoesPreOperatorias;
   }
 

@@ -52,6 +52,11 @@ public abstract class Consulta extends Atendimento {
         situacao = situacao.aplicar(acao);
     }
 
+    @Override
+    public boolean permitidoDuranteInternacao() {
+        return false;
+    }
+
     public void confirmar() {
         executar(AcaoAtendimento.CONFIRMAR, null);
     }

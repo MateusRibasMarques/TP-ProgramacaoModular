@@ -225,7 +225,10 @@ export default function ListagemConsultas() {
                   <tr key={c.id}>
                     <td>
                       <div className={styles.nome}>{formatData(c.data)}</div>
-                      <div className={styles.meta}>{c.hora}</div>
+                      <div className={styles.meta}>
+                        {c.hora}
+                        {c.horaFim && ` – ${c.horaFim}`}
+                      </div>
                     </td>
                     <td>{c.pacienteNome}</td>
                     <td>{c.profissionalNome}</td>

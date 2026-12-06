@@ -7,6 +7,7 @@ import com.example.back.model.profissional.Profissional;
 import jakarta.persistence.Entity;
 import jakarta.validation.constraints.NotBlank;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
@@ -19,6 +20,11 @@ public class ConsultaEspecializada extends Consulta {
     @Override
     public ModalidadeAtendimento modalidade() {
         return ModalidadeAtendimento.CONSULTA_ESPECIALIZADA;
+    }
+
+    @Override
+    public Duration duracaoPrevista() {
+        return Duration.ofMinutes(45);
     }
 
     @Override

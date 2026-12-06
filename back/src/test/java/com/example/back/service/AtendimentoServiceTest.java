@@ -3,6 +3,7 @@ package com.example.back.service;
 import com.example.back.enums.AcaoAtendimento;
 import com.example.back.enums.PrioridadeAtendimento;
 import com.example.back.enums.StatusConsulta;
+import com.example.back.enums.StatusInternacao;
 import com.example.back.exceptions.AtendimentoIndisponivelException;
 import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.exceptions.ProfissionalIncompativelException;
@@ -18,16 +19,19 @@ import com.example.back.model.profissional.MedicoClinicoGeral;
 import com.example.back.model.profissional.MedicoEspecialista;
 import com.example.back.model.profissional.Profissional;
 import com.example.back.repository.AtendimentoRepository;
-import com.example.back.repository.ProcedimentoCirurgicoRepository;
+import com.example.back.repository.InternacaoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -40,12 +44,13 @@ class AtendimentoServiceTest {
     private static final LocalDate DATA = LocalDate.of(2026, 12, 10);
     private static final LocalTime HORARIO = LocalTime.of(9, 0);
     private static final String SALA = "Sala 1";
+    private static final Clock AGORA = Clock.fixed(Instant.parse("2026-12-06T13:00:00Z"), ZoneOffset.UTC);
 
     @Mock
     private AtendimentoRepository atendimentoRepository;
 
     @Mock
-    private ProcedimentoCirurgicoRepository procedimentoCirurgicoRepository;
+    private InternacaoRepository internacaoRepository;
 
     @Mock
     private PacienteService pacienteService;
@@ -53,7 +58,6 @@ class AtendimentoServiceTest {
     @Mock
     private ProfissionalService profissionalService;
 
-    @InjectMocks
     private AtendimentoService atendimentoService;
 
     private Paciente paciente;
@@ -63,6 +67,9 @@ class AtendimentoServiceTest {
 
     @BeforeEach
     void preparar() {
+        atendimentoService = new AtendimentoService(atendimentoRepository, internacaoRepository,
+                pacienteService, profissionalService, AGORA);
+
         paciente = new Paciente();
         paciente.setId(1L);
 
@@ -86,6 +93,15 @@ class AtendimentoServiceTest {
     private void prepararPersistencia() {
         when(atendimentoRepository.save(any(Atendimento.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    private void existentes(Atendimento... atendimentos) {
+        when(atendimentoRepository.findByDataBetween(any(), any())).thenReturn(List.of(atendimentos));
+    }
+
+    private ProcedimentoCirurgico novoProcedimentoDe(Paciente outro) {
+        return new ProcedimentoCirurgico(DATA, HORARIO, outro, cirurgiaoCardiaco, null, "Ponte de safena",
+                "Cardíaca", null, "Sala 3");
     }
 
     private ConsultaRotina novaConsultaRotina() {
@@ -118,8 +134,9 @@ class AtendimentoServiceTest {
     @Test
     void deveImpedirDoisAtendimentosDoMesmoProfissionalNoMesmoHorario() {
         prepararBusca(clinicoGeral);
-        when(atendimentoRepository.existsByProfissionalResponsavelIdAndDataAndHorario(
-                clinicoGeral.getId(), DATA, HORARIO)).thenReturn(true);
+        Paciente outro = new Paciente();
+        outro.setId(2L);
+        existentes(new ConsultaRotina(DATA, HORARIO, outro, clinicoGeral, null, "Retorno"));
 
         assertThrows(AtendimentoIndisponivelException.class,
                 () -> atendimentoService.salvar(novaConsultaRotina()));
@@ -128,10 +145,45 @@ class AtendimentoServiceTest {
     }
 
     @Test
+    void deveImpedirAtendimentoQueComecaDuranteOutroDoMesmoProfissional() {
+        prepararBusca(clinicoGeral);
+        Paciente outro = new Paciente();
+        outro.setId(2L);
+        existentes(new ConsultaRotina(DATA, HORARIO.minusMinutes(20), outro, clinicoGeral, null, "Retorno"));
+
+        AtendimentoIndisponivelException erro = assertThrows(AtendimentoIndisponivelException.class,
+                () -> atendimentoService.salvar(novaConsultaRotina()));
+
+        assertTrue(erro.getMessage().contains("08:40 às 09:10"));
+    }
+
+    @Test
+    void devePermitirAtendimentoLogoAposOTerminoDoAnterior() {
+        prepararBusca(clinicoGeral);
+        prepararPersistencia();
+        Paciente outro = new Paciente();
+        outro.setId(2L);
+        existentes(new ConsultaRotina(DATA, HORARIO.minusMinutes(30), outro, clinicoGeral, null, "Retorno"));
+
+        assertDoesNotThrow(() -> atendimentoService.salvar(novaConsultaRotina()));
+    }
+
+    @Test
+    void deveIgnorarAtendimentosCanceladosNaVerificacaoDeAgenda() {
+        prepararBusca(clinicoGeral);
+        prepararPersistencia();
+        ConsultaRotina cancelada = new ConsultaRotina(DATA, HORARIO, paciente, clinicoGeral, null, "Retorno");
+        cancelada.cancelar();
+        existentes(cancelada);
+
+        assertDoesNotThrow(() -> atendimentoService.salvar(novaConsultaRotina()));
+    }
+
+    @Test
     void deveImpedirAtendimentosSimultaneosDoMesmoPaciente() {
         prepararBusca(clinicoGeral);
-        when(atendimentoRepository.existsByPacienteIdAndDataAndHorario(
-                paciente.getId(), DATA, HORARIO)).thenReturn(true);
+        existentes(new ConsultaEspecializada(DATA, HORARIO.minusMinutes(30), paciente, cardiologista, null,
+                "Dor no peito", "Cardiologia"));
 
         assertThrows(AtendimentoIndisponivelException.class,
                 () -> atendimentoService.salvar(novaConsultaRotina()));
@@ -144,24 +196,45 @@ class AtendimentoServiceTest {
         ProcedimentoCirurgico procedimento = novoProcedimento("Cardíaca", SALA);
         prepararBusca(cirurgiaoCardiaco);
         prepararPersistencia();
+        Paciente outro = new Paciente();
+        outro.setId(2L);
+        existentes(new ProcedimentoCirurgico(DATA, HORARIO.plusHours(2), outro, cirurgiaoCardiaco, null,
+                "Troca de válvula", "Cardíaca", null, SALA));
 
         atendimentoService.salvar(procedimento);
 
-        verify(procedimentoCirurgicoRepository)
-                .existsBySalaCirurgicaAndDataAndHorario(SALA, DATA, HORARIO);
         verify(atendimentoRepository).save(procedimento);
     }
 
     @Test
     void deveImpedirConflitoDeReservaDeSalaCirurgica() {
         prepararBusca(cirurgiaoCardiaco);
-        when(procedimentoCirurgicoRepository.existsBySalaCirurgicaAndDataAndHorario(
-                SALA, DATA, HORARIO)).thenReturn(true);
+        Cirurgiao outroCirurgiao = new Cirurgiao("Davi", "CRM-4", "3199999-0004", "davi@medcore.com", "Cardíaca");
+        outroCirurgiao.setId(4L);
+        Paciente outro = new Paciente();
+        outro.setId(2L);
+        existentes(new ProcedimentoCirurgico(DATA, HORARIO.minusHours(1), outro, outroCirurgiao, null,
+                "Troca de válvula", "Cardíaca", null, " sala 1 "));
 
         assertThrows(AtendimentoIndisponivelException.class,
                 () -> atendimentoService.salvar(novoProcedimento("Cardíaca", SALA)));
 
         verify(atendimentoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveRespeitarDuracaoEstimadaDaCirurgia() {
+        prepararBusca(cirurgiaoCardiaco);
+        prepararPersistencia();
+        Paciente outro = new Paciente();
+        outro.setId(2L);
+        ProcedimentoCirurgico curta = new ProcedimentoCirurgico(DATA, HORARIO.minusHours(1), outro,
+                new Cirurgiao("Davi", "CRM-4", "3", "d@x.com", "Cardíaca"), null, "Biópsia", "Cardíaca", null, SALA);
+        curta.getProfissionalResponsavel().setId(4L);
+        curta.setDuracaoEstimadaMinutos(60);
+        existentes(curta);
+
+        assertDoesNotThrow(() -> atendimentoService.salvar(novoProcedimento("Cardíaca", SALA)));
     }
 
     @Test
@@ -175,13 +248,71 @@ class AtendimentoServiceTest {
     }
 
     @Test
-    void naoDeveVerificarSalaCirurgicaParaConsulta() {
+    void consultaNaoConflitaComCirurgiaEmOutraSalaDeOutroPaciente() {
         prepararBusca(clinicoGeral);
         prepararPersistencia();
+        Paciente outro = new Paciente();
+        outro.setId(2L);
+        existentes(novoProcedimentoDe(outro));
 
-        atendimentoService.salvar(novaConsultaRotina());
+        assertDoesNotThrow(() -> atendimentoService.salvar(novaConsultaRotina()));
+    }
 
-        verifyNoInteractions(procedimentoCirurgicoRepository);
+    @Test
+    void deveRecusarAgendamentoNoPassado() {
+        prepararBusca(clinicoGeral);
+        ConsultaRotina consulta = new ConsultaRotina(LocalDate.of(2026, 12, 5), HORARIO, paciente,
+                clinicoGeral, null, "Check-up");
+
+        assertThrows(DadosInvalidosException.class, () -> atendimentoService.salvar(consulta));
+        verify(atendimentoRepository, never()).save(any());
+    }
+
+    @Test
+    void emergenciaDeveSerRegistradaNoDiaAtual() {
+        prepararBusca(clinicoGeral);
+        prepararPersistencia();
+        AtendimentoEmergencia hoje = new AtendimentoEmergencia(LocalDate.of(2026, 12, 6), LocalTime.of(8, 0),
+                paciente, clinicoGeral, null, PrioridadeAtendimento.ALTA);
+        AtendimentoEmergencia amanha = new AtendimentoEmergencia(DATA, HORARIO, paciente, clinicoGeral, null,
+                PrioridadeAtendimento.ALTA);
+
+        assertDoesNotThrow(() -> atendimentoService.salvar(hoje));
+        assertThrows(DadosInvalidosException.class, () -> atendimentoService.salvar(amanha));
+    }
+
+    @Test
+    void emergenciasNaoBloqueiamAgendaDoPlantonista() {
+        prepararBusca(clinicoGeral);
+        prepararPersistencia();
+        Paciente outro = new Paciente();
+        outro.setId(2L);
+        LocalDate hoje = LocalDate.of(2026, 12, 6);
+        existentes(new AtendimentoEmergencia(hoje, LocalTime.of(14, 0), outro, clinicoGeral, null,
+                PrioridadeAtendimento.CRITICA));
+
+        assertDoesNotThrow(() -> atendimentoService.salvar(new AtendimentoEmergencia(hoje, LocalTime.of(14, 5),
+                paciente, clinicoGeral, null, PrioridadeAtendimento.BAIXA)));
+    }
+
+    @Test
+    void deveImpedirConsultaAmbulatorialDePacienteInternado() {
+        prepararBusca(clinicoGeral);
+        when(internacaoRepository.existsByPaciente_IdAndStatus(paciente.getId(), StatusInternacao.ATIVA))
+                .thenReturn(true);
+
+        assertThrows(AtendimentoIndisponivelException.class,
+                () -> atendimentoService.salvar(novaConsultaRotina()));
+        verify(atendimentoRepository, never()).save(any());
+    }
+
+    @Test
+    void devePermitirCirurgiaDePacienteInternado() {
+        prepararBusca(cirurgiaoCardiaco);
+        prepararPersistencia();
+
+        assertDoesNotThrow(() -> atendimentoService.salvar(novoProcedimento("Cardíaca", SALA)));
+        verifyNoInteractions(internacaoRepository);
     }
 
     @Test

@@ -23,8 +23,4 @@ public enum StatusAtendimentoEmergencia {
     public Set<AcaoAtendimento> acoesPermitidas() {
         return MAQUINA.acoesPermitidas(this);
     }
-
-    public boolean ocupaAgenda() {
-        return this != CANCELADO;
-    }
 }

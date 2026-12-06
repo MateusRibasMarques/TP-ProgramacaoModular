@@ -6,6 +6,7 @@ import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
 import jakarta.persistence.Entity;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
@@ -15,6 +16,11 @@ public class ConsultaRotina extends Consulta {
     @Override
     public ModalidadeAtendimento modalidade() {
         return ModalidadeAtendimento.CONSULTA_ROTINA;
+    }
+
+    @Override
+    public Duration duracaoPrevista() {
+        return Duration.ofMinutes(30);
     }
 
     @Override

@@ -5,6 +5,7 @@ import com.example.back.model.internacao.Internacao;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
 import com.example.back.model.quarto.Quarto;
+import com.example.back.repository.AtendimentoRepository;
 import com.example.back.repository.PacienteRepository;
 import com.example.back.repository.ProfissionalRepository;
 import com.example.back.repository.QuartoRepository;
@@ -42,6 +43,8 @@ class CarregadorDadosExemploTest {
     private QuartoService quartoService;
     @Mock
     private AtendimentoService atendimentoService;
+    @Mock
+    private AtendimentoRepository atendimentoRepository;
     @Mock
     private InternacaoService internacaoService;
 
@@ -107,7 +110,8 @@ class CarregadorDadosExemploTest {
         verify(pacienteService, times(5)).salvar(any(Paciente.class));
         verify(profissionalService, times(5)).salvar(any(Profissional.class));
         verify(quartoService, times(5)).salvar(any(Quarto.class));
-        verify(atendimentoService, times(9)).salvar(any(Atendimento.class));
+        verify(atendimentoService, times(7)).salvar(any(Atendimento.class));
+        verify(atendimentoRepository, times(2)).save(any(Atendimento.class));
         verify(internacaoService, times(3)).registrarInternacao(any(Internacao.class));
         verify(internacaoService, times(1)).registrarAlta(any(), any());
     }

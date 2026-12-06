@@ -1,9 +1,7 @@
 package com.example.back.config;
 
-import com.example.back.enums.AcaoAtendimento;
 import com.example.back.enums.PrioridadeAtendimento;
 import com.example.back.enums.TipoQuarto;
-import com.example.back.model.atendimento.Atendimento;
 import com.example.back.model.atendimento.AtendimentoEmergencia;
 import com.example.back.model.atendimento.ConsultaEspecializada;
 import com.example.back.model.atendimento.ConsultaRotina;
@@ -14,6 +12,7 @@ import com.example.back.model.profissional.Cirurgiao;
 import com.example.back.model.profissional.MedicoClinicoGeral;
 import com.example.back.model.profissional.MedicoEspecialista;
 import com.example.back.model.quarto.Quarto;
+import com.example.back.repository.AtendimentoRepository;
 import com.example.back.repository.PacienteRepository;
 import com.example.back.repository.ProfissionalRepository;
 import com.example.back.repository.QuartoRepository;
@@ -44,6 +43,7 @@ public class CarregadorDadosExemplo implements CommandLineRunner {
     private final ProfissionalService profissionalService;
     private final QuartoService quartoService;
     private final AtendimentoService atendimentoService;
+    private final AtendimentoRepository atendimentoRepository;
     private final InternacaoService internacaoService;
 
     public CarregadorDadosExemplo(PacienteRepository pacienteRepository,
@@ -53,6 +53,7 @@ public class CarregadorDadosExemplo implements CommandLineRunner {
             ProfissionalService profissionalService,
             QuartoService quartoService,
             AtendimentoService atendimentoService,
+            AtendimentoRepository atendimentoRepository,
             InternacaoService internacaoService) {
         this.pacienteRepository = pacienteRepository;
         this.profissionalRepository = profissionalRepository;
@@ -61,6 +62,7 @@ public class CarregadorDadosExemplo implements CommandLineRunner {
         this.profissionalService = profissionalService;
         this.quartoService = quartoService;
         this.atendimentoService = atendimentoService;
+        this.atendimentoRepository = atendimentoRepository;
         this.internacaoService = internacaoService;
     }
 
@@ -124,20 +126,21 @@ public class CarregadorDadosExemplo implements CommandLineRunner {
         quartoService.salvar(new Quarto("201", "2", 3, TipoQuarto.ENFERMARIA));
         Quarto q301 = quartoService.salvar(new Quarto("301", "3", 1, TipoQuarto.UTI));
 
-        atendimentoService.salvar(new ConsultaRotina(hoje.plusDays(1), LocalTime.of(9, 0), ana, paula,
+        atendimentoService.salvar(new ConsultaRotina(hoje.plusDays(1), LocalTime.of(9, 0), fernanda, paula,
                 null, "Check-up anual"));
-        atendimentoService.salvar(new ConsultaEspecializada(hoje.plusDays(2), LocalTime.of(10, 30), carlos,
+        atendimentoService.salvar(new ConsultaEspecializada(hoje.plusDays(2), LocalTime.of(10, 30), mariana,
                 ricardo, "Levar exames anteriores", "Retorno cardiológico", "Cardiologia"));
 
-        Atendimento concluida = atendimentoService.salvar(new ConsultaRotina(hoje.minusDays(5),
-                LocalTime.of(14, 0), mariana, paula, "Paciente em recuperação", "Avaliação pós-internação"));
-        atendimentoService.executarAcao(concluida.getId(), AcaoAtendimento.INICIAR, null);
-        atendimentoService.executarAcao(concluida.getId(), AcaoAtendimento.CONCLUIR,
-                "Paciente estável, retorno em 30 dias.");
+        ConsultaRotina concluida = new ConsultaRotina(hoje.minusDays(5), LocalTime.of(14, 0), mariana, paula,
+                "Paciente em recuperação", "Avaliação pós-internação");
+        concluida.iniciar();
+        concluida.concluir("Paciente estável, retorno em 30 dias.");
+        atendimentoRepository.save(concluida);
 
-        Atendimento cancelada = atendimentoService.salvar(new ConsultaRotina(hoje.minusDays(10),
-                LocalTime.of(9, 0), fernanda, paula, null, "Exames de rotina"));
-        atendimentoService.cancelar(cancelada.getId());
+        ConsultaRotina cancelada = new ConsultaRotina(hoje.minusDays(10), LocalTime.of(9, 0), fernanda, paula,
+                null, "Exames de rotina");
+        cancelada.cancelar();
+        atendimentoRepository.save(cancelada);
 
         atendimentoService.salvar(new AtendimentoEmergencia(hoje, LocalTime.of(8, 15), ana, paula,
                 "Dor de cabeça persistente", PrioridadeAtendimento.BAIXA));

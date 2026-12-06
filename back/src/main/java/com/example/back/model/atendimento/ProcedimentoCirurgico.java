@@ -6,10 +6,14 @@ import com.example.back.enums.StatusProcedimento;
 import com.example.back.exceptions.ProfissionalIncompativelException;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
+import com.example.back.util.Textos;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -17,6 +21,8 @@ import java.util.Set;
 
 @Entity
 public class ProcedimentoCirurgico extends Atendimento {
+
+    public static final int DURACAO_PADRAO_MINUTOS = 120;
 
     @NotBlank(message = "Informe a descrição do procedimento.")
     private String descricao;
@@ -26,6 +32,10 @@ public class ProcedimentoCirurgico extends Atendimento {
 
     @NotBlank(message = "Informe a sala cirúrgica.")
     private String salaCirurgica;
+
+    @Min(value = 15, message = "A duração estimada da cirurgia deve ser de pelo menos 15 minutos.")
+    @Max(value = 1440, message = "A duração estimada da cirurgia deve ser de no máximo 24 horas.")
+    private Integer duracaoEstimadaMinutos;
 
     private String observacoesPreOperatorias;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
@@ -84,6 +94,15 @@ public class ProcedimentoCirurgico extends Atendimento {
     }
 
     @Override
+    public Duration duracaoPrevista() {
+        return Duration.ofMinutes(duracaoEstimadaMinutos == null ? DURACAO_PADRAO_MINUTOS : duracaoEstimadaMinutos);
+    }
+
+    public boolean usaSala(String sala) {
+        return Textos.equivalentes(salaCirurgica, sala);
+    }
+
+    @Override
     protected void mudarSituacao(AcaoAtendimento acao) {
         situacao = situacao.aplicar(acao);
         if (acao == AcaoAtendimento.INICIAR) {
@@ -122,6 +141,14 @@ public class ProcedimentoCirurgico extends Atendimento {
 
     public void setSalaCirurgica(String salaCirurgica) {
         this.salaCirurgica = salaCirurgica;
+    }
+
+    public Integer getDuracaoEstimadaMinutos() {
+        return duracaoEstimadaMinutos;
+    }
+
+    public void setDuracaoEstimadaMinutos(Integer duracaoEstimadaMinutos) {
+        this.duracaoEstimadaMinutos = duracaoEstimadaMinutos;
     }
 
     public String getObservacoesPreOperatorias() {

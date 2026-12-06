@@ -5,7 +5,7 @@ import { agendarAtendimento, modalidades, prioridades } from "../../services/ate
 import { listarPacientesBasico } from "../../services/pacientes";
 import { listarProfissionais } from "../../services/profissionais";
 import { useCarregar } from "../../services/useCarregar";
-import { hoje } from "../../services/datas";
+import { agoraHora, hoje } from "../../services/datas";
 import styles from "./AgendamentoConsulta.module.css";
 import Campo from "../../Components/Campo/Campo";
 
@@ -21,6 +21,7 @@ const vazio = {
     descricao: "",
     tipoCirurgia: "",
     salaCirurgica: "",
+    duracaoEstimadaMinutos: "120",
     observacoesPreOperatorias: "",
     observacoes: ""
 };
@@ -70,8 +71,12 @@ function FormularioAgendamento({ pacientes, profissionais }) {
         if (!formulario.pacienteId) e.pacienteId = "Selecione o paciente";
         if (!formulario.profissionalId) e.profissionalId = "Selecione o profissional";
         if (!formulario.data) e.data = "Informe a data";
+        else if (formulario.modalidade === "EMERGENCIA" && formulario.data !== hoje())
+            e.data = "A emergência deve ser registrada com a data de hoje";
         else if (formulario.data < hoje()) e.data = "A data não pode estar no passado";
         if (!formulario.hora) e.hora = "Informe o horário";
+        else if (formulario.modalidade !== "EMERGENCIA" && formulario.data === hoje() && formulario.hora < agoraHora())
+            e.hora = "O horário não pode estar no passado";
         if (formulario.modalidade === "CONSULTA_ROTINA" && !formulario.motivo.trim())
             e.motivo = "Informe o motivo da consulta";
         if (formulario.modalidade === "CONSULTA_ESPECIALIZADA") {
@@ -82,6 +87,9 @@ function FormularioAgendamento({ pacientes, profissionais }) {
             if (!formulario.descricao.trim()) e.descricao = "Informe a descrição do procedimento";
             if (!formulario.tipoCirurgia.trim()) e.tipoCirurgia = "Informe o tipo de cirurgia";
             if (!formulario.salaCirurgica.trim()) e.salaCirurgica = "Informe a sala cirúrgica";
+            const duracao = Number(formulario.duracaoEstimadaMinutos);
+            if (!Number.isInteger(duracao) || duracao < 15 || duracao > 1440)
+                e.duracaoEstimadaMinutos = "Informe uma duração entre 15 e 1440 minutos";
         }
         setErros(e);
         return Object.keys(e).length === 0;
@@ -258,6 +266,18 @@ function FormularioAgendamento({ pacientes, profissionais }) {
                                         value={formulario.salaCirurgica}
                                         onChange={alterarCampo}
                                         placeholder="Ex.: Sala 1"
+                                    />
+                                </Campo>
+                                <Campo label="Duração estimada (minutos)" erro={erros.duracaoEstimadaMinutos}>
+                                    <input
+                                        name="duracaoEstimadaMinutos"
+                                        type="number"
+                                        min={15}
+                                        max={1440}
+                                        step={15}
+                                        className={styles.input}
+                                        value={formulario.duracaoEstimadaMinutos}
+                                        onChange={alterarCampo}
                                     />
                                 </Campo>
                                 <div className={styles.full}>

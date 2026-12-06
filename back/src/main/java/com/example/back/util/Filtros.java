@@ -5,6 +5,7 @@ import com.example.back.enums.StatusConsulta;
 import com.example.back.model.atendimento.Atendimento;
 import com.example.back.model.atendimento.AtendimentoEmergencia;
 import com.example.back.model.atendimento.Consulta;
+import com.example.back.model.atendimento.ProcedimentoCirurgico;
 import com.example.back.model.quarto.Quarto;
 
 import java.time.LocalDate;
@@ -39,6 +40,14 @@ public final class Filtros {
                 && c.getData() != null
                 && !c.getData().isBefore(inicio)
                 && !c.getData().isAfter(fim);
+    }
+
+    public static Predicate<Atendimento> conflitantesCom(Atendimento novo) {
+        return a -> a.conflitaCom(novo);
+    }
+
+    public static Predicate<Atendimento> naSalaCirurgica(String sala) {
+        return a -> a instanceof ProcedimentoCirurgico p && p.usaSala(sala);
     }
 
     public static Predicate<Quarto> quartoComVaga() {

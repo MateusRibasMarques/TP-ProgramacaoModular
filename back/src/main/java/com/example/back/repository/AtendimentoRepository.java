@@ -5,14 +5,12 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
+import java.util.List;
 
 @Repository
 public interface AtendimentoRepository extends JpaRepository<Atendimento, Long> {
 
-    boolean existsByProfissionalResponsavelIdAndDataAndHorario(Long profissionalId, LocalDate data, LocalTime horario);
-
-    boolean existsByPacienteIdAndDataAndHorario(Long pacienteId, LocalDate data, LocalTime horario);
+    List<Atendimento> findByDataBetween(LocalDate inicio, LocalDate fim);
 
     boolean existsByPacienteId(Long pacienteId);
 

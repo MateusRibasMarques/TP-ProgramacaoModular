@@ -11,7 +11,9 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Set;
 
@@ -71,6 +73,39 @@ public abstract class Atendimento {
     public abstract Set<AcaoAtendimento> getAcoesDisponiveis();
 
     public abstract boolean ocupaAgenda();
+
+    public abstract Duration duracaoPrevista();
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public LocalDateTime getInicio() {
+        return data == null || horario == null ? null : LocalDateTime.of(data, horario);
+    }
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public LocalDateTime getFim() {
+        LocalDateTime inicio = getInicio();
+        return inicio == null ? null : inicio.plus(duracaoPrevista());
+    }
+
+    public boolean conflitaCom(Atendimento outro) {
+        if (outro == this || (id != null && id.equals(outro.id))) {
+            return false;
+        }
+        if (!ocupaAgenda() || !outro.ocupaAgenda() || getInicio() == null || outro.getInicio() == null) {
+            return false;
+        }
+        return getInicio().isBefore(outro.getFim()) && outro.getInicio().isBefore(getFim());
+    }
+
+    public void validarDataAgendamento(LocalDateTime agora) {
+        if (getInicio().isBefore(agora)) {
+            throw new DadosInvalidosException("Não é possível agendar um atendimento em data ou horário que já passou.");
+        }
+    }
+
+    public boolean permitidoDuranteInternacao() {
+        return true;
+    }
 
     protected abstract void mudarSituacao(AcaoAtendimento acao);
 
