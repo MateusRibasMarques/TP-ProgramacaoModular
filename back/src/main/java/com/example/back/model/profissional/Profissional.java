@@ -68,6 +68,10 @@ public abstract class Profissional {
         return false;
     }
 
+    public boolean realizaCirurgias() {
+        return false;
+    }
+
     public boolean habilitadoParaCirurgia(String tipoCirurgia) {
         return false;
     }

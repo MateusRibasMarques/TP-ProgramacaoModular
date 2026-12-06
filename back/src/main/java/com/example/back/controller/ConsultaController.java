@@ -4,13 +4,18 @@ import com.example.back.enums.AcaoAtendimento;
 import com.example.back.enums.StatusConsulta;
 import com.example.back.model.atendimento.Atendimento;
 import com.example.back.model.atendimento.AtendimentoEmergencia;
+import com.example.back.model.atendimento.ConsultaEspecializada;
 import com.example.back.service.AtendimentoConsultaService;
 import com.example.back.service.AtendimentoService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 @RestController
@@ -64,6 +69,13 @@ public class ConsultaController {
         return ResponseEntity.ok(atendimentoService.executarAcao(id, AcaoAtendimento.porCaminho(acao), observacoes));
     }
 
+    @PostMapping("/{id}/encaminhamento")
+    public ResponseEntity<ConsultaEspecializada> encaminhar(@PathVariable Long id,
+            @Valid @RequestBody PedidoEncaminhamento pedido) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(atendimentoService.encaminhar(id,
+                pedido.profissionalId(), pedido.data(), pedido.horario(), pedido.especialidade(), pedido.motivo()));
+    }
+
     @PutMapping("/{id}/observacoes")
     public ResponseEntity<Atendimento> registrarObservacoes(@PathVariable Long id,
             @RequestBody RegistroObservacoes corpo) {
@@ -82,5 +94,13 @@ public class ConsultaController {
     }
 
     public record RegistroObservacoes(String observacoes) {
+    }
+
+    public record PedidoEncaminhamento(
+            @NotNull(message = "Informe o especialista.") Long profissionalId,
+            @NotNull(message = "Informe a data da consulta especializada.") LocalDate data,
+            @NotNull(message = "Informe o horário da consulta especializada.") LocalTime horario,
+            @NotBlank(message = "Informe a especialidade.") String especialidade,
+            @NotBlank(message = "Informe o motivo do encaminhamento.") String motivo) {
     }
 }

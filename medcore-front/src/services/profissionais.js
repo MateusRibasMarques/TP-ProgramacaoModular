@@ -43,6 +43,12 @@ export async function listarProfissionais() {
   return (await api.get("/profissionais")).map(paraFront);
 }
 
+export async function listarIdsProfissionaisDisponiveis(data, hora, duracao) {
+  const parametros = new URLSearchParams({ data, horario: hora, duracao: String(duracao) });
+  const livres = await api.get(`/profissionais?${parametros}`);
+  return new Set(livres.map((p) => p.id));
+}
+
 export async function buscarProfissional(id) {
   return paraFront(await api.get(`/profissionais/${id}`));
 }

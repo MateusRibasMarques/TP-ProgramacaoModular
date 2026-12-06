@@ -1,11 +1,17 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import Layout from "../../Components/Layout/Layout";
-import { agendarAtendimento, modalidades, prioridades } from "../../services/atendimentos";
+import {
+    agendarAtendimento,
+    buscarAtendimento,
+    encaminharConsulta,
+    modalidades,
+    prioridades,
+} from "../../services/atendimentos";
 import { listarPacientesBasico } from "../../services/pacientes";
-import { listarProfissionais } from "../../services/profissionais";
+import { listarIdsProfissionaisDisponiveis, listarProfissionais } from "../../services/profissionais";
 import { useCarregar } from "../../services/useCarregar";
-import { agoraHora, hoje } from "../../services/datas";
+import { agoraHora, formatData, hoje } from "../../services/datas";
 import styles from "./AgendamentoConsulta.module.css";
 import Campo from "../../Components/Campo/Campo";
 
@@ -32,9 +38,16 @@ function carregarOpcoes() {
     );
 }
 
-function FormularioAgendamento({ pacientes, profissionais }) {
+const duracaoPorModalidade = { CONSULTA_ROTINA: 30, CONSULTA_ESPECIALIZADA: 45 };
+
+function FormularioAgendamento({ pacientes, profissionais, origem }) {
     const navigate = useNavigate();
-    const [formulario, setFormulario] = useState(vazio);
+    const [formulario, setFormulario] = useState(
+        origem
+            ? { ...vazio, modalidade: "CONSULTA_ESPECIALIZADA", pacienteId: String(origem.pacienteId) }
+            : vazio
+    );
+    const [agenda, setAgenda] = useState({ chave: "", livres: null });
     const [erros, setErros] = useState({});
     const [erroApi, setErroApi] = useState("");
     const [salvando, setSalvando] = useState(false);
@@ -43,6 +56,30 @@ function FormularioAgendamento({ pacientes, profissionais }) {
     const profissionaisCompativeis = profissionais.filter(
         (p) => p.tipo === modalidade.tipoProfissional
     );
+
+    const duracao =
+        formulario.modalidade === "CIRURGIA"
+            ? Number(formulario.duracaoEstimadaMinutos) || 120
+            : duracaoPorModalidade[formulario.modalidade];
+    const chaveAgenda =
+        formulario.data && formulario.hora && duracao
+            ? `${formulario.data}|${formulario.hora}|${duracao}`
+            : "";
+    const livres = chaveAgenda && agenda.chave === chaveAgenda ? agenda.livres : null;
+
+    useEffect(() => {
+        if (!chaveAgenda) return undefined;
+        let ativo = true;
+        const [data, hora, minutos] = chaveAgenda.split("|");
+        listarIdsProfissionaisDisponiveis(data, hora, minutos)
+            .then((ids) => ativo && setAgenda({ chave: chaveAgenda, livres: ids }))
+            .catch(() => ativo && setAgenda({ chave: chaveAgenda, livres: null }));
+        return () => {
+            ativo = false;
+        };
+    }, [chaveAgenda]);
+
+    const estaLivre = (p) => !livres || livres.has(p.id);
 
     const alterarCampo = (e) => {
         const { name, value } = e.target;
@@ -70,6 +107,8 @@ function FormularioAgendamento({ pacientes, profissionais }) {
         const e = {};
         if (!formulario.pacienteId) e.pacienteId = "Selecione o paciente";
         if (!formulario.profissionalId) e.profissionalId = "Selecione o profissional";
+        else if (livres && !livres.has(Number(formulario.profissionalId)))
+            e.profissionalId = "O profissional já possui atendimento neste horário";
         if (!formulario.data) e.data = "Informe a data";
         else if (formulario.modalidade === "EMERGENCIA" && formulario.data !== hoje())
             e.data = "A emergência deve ser registrada com a data de hoje";
@@ -105,18 +144,16 @@ function FormularioAgendamento({ pacientes, profissionais }) {
         setSalvando(true);
         setErroApi("");
         try {
-            await agendarAtendimento(
-                {
-                    ...formulario,
-                    motivo: formulario.motivo.trim(),
-                    especialidade: formulario.especialidade.trim(),
-                    descricao: formulario.descricao.trim(),
-                    tipoCirurgia: formulario.tipoCirurgia.trim(),
-                    salaCirurgica: formulario.salaCirurgica.trim()
-                },
-                paciente,
-                profissional
-            );
+            const dados = {
+                ...formulario,
+                motivo: formulario.motivo.trim(),
+                especialidade: formulario.especialidade.trim(),
+                descricao: formulario.descricao.trim(),
+                tipoCirurgia: formulario.tipoCirurgia.trim(),
+                salaCirurgica: formulario.salaCirurgica.trim()
+            };
+            if (origem) await encaminharConsulta(origem.id, dados);
+            else await agendarAtendimento(dados, paciente, profissional);
             navigate("/consultas");
         } catch (err) {
             setErroApi(err.message);
@@ -134,9 +171,13 @@ function FormularioAgendamento({ pacientes, profissionais }) {
 
                 <div className={styles.head}>
                     <div>
-                        <h1 className={styles.title}>Agendamento de atendimento</h1>
+                        <h1 className={styles.title}>
+                            {origem ? "Encaminhamento para especialista" : "Agendamento de atendimento"}
+                        </h1>
                         <p className={styles.sub}>
-                            Preencha os dados abaixo para agendar um novo atendimento.
+                            {origem
+                                ? `Encaminhamento de ${origem.pacienteNome} a partir da consulta de rotina de ${formatData(origem.data)} com ${origem.profissionalNome}.`
+                                : "Preencha os dados abaixo para agendar um novo atendimento."}
                         </p>
                     </div>
                     <button
@@ -157,6 +198,7 @@ function FormularioAgendamento({ pacientes, profissionais }) {
                                 className={styles.input}
                                 value={formulario.modalidade}
                                 onChange={alterarModalidade}
+                                disabled={Boolean(origem)}
                             >
                                 {modalidades.map((m) => (
                                     <option key={m.valor} value={m.valor}>
@@ -172,6 +214,7 @@ function FormularioAgendamento({ pacientes, profissionais }) {
                                 className={styles.input}
                                 value={formulario.pacienteId}
                                 onChange={alterarCampo}
+                                disabled={Boolean(origem)}
                             >
                                 <option value="">Selecione o paciente</option>
                                 {pacientes.map((p) => (
@@ -191,8 +234,9 @@ function FormularioAgendamento({ pacientes, profissionais }) {
                             >
                                 <option value="">Selecione o profissional</option>
                                 {profissionaisCompativeis.map((p) => (
-                                    <option key={p.id} value={p.id}>
+                                    <option key={p.id} value={p.id} disabled={!estaLivre(p)}>
                                         {p.nome} — {p.funcao}
+                                        {estaLivre(p) ? "" : " (ocupado neste horário)"}
                                     </option>
                                 ))}
                             </select>
@@ -345,7 +389,7 @@ function FormularioAgendamento({ pacientes, profissionais }) {
                             Cancelar
                         </button>
                         <button type="submit" className={styles.btnPrimary} disabled={salvando}>
-                            Agendar
+                            {origem ? "Encaminhar" : "Agendar"}
                         </button>
                     </div>
                 </form>
@@ -355,7 +399,16 @@ function FormularioAgendamento({ pacientes, profissionais }) {
 }
 
 function AgendamentoConsulta() {
-    const { dados, carregando, erro } = useCarregar(carregarOpcoes);
+    const [parametros] = useSearchParams();
+    const origemId = parametros.get("encaminhar");
+    const carregar = useCallback(
+        () =>
+            Promise.all([carregarOpcoes(), origemId ? buscarAtendimento(origemId) : null]).then(
+                ([opcoes, origem]) => ({ ...opcoes, origem })
+            ),
+        [origemId]
+    );
+    const { dados, carregando, erro } = useCarregar(carregar);
 
     if (carregando || erro) {
         return (
@@ -370,7 +423,13 @@ function AgendamentoConsulta() {
         );
     }
 
-    return <FormularioAgendamento pacientes={dados.pacientes} profissionais={dados.profissionais} />;
+    return (
+        <FormularioAgendamento
+            pacientes={dados.pacientes}
+            profissionais={dados.profissionais}
+            origem={dados.origem}
+        />
+    );
 }
 
 export default AgendamentoConsulta;

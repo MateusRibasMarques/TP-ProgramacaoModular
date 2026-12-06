@@ -9,6 +9,7 @@ import com.example.back.model.atendimento.ProcedimentoCirurgico;
 import com.example.back.model.quarto.Quarto;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.function.Predicate;
 
@@ -44,6 +45,11 @@ public final class Filtros {
 
     public static Predicate<Atendimento> conflitantesCom(Atendimento novo) {
         return a -> a.conflitaCom(novo);
+    }
+
+    public static Predicate<Atendimento> ocupaIntervalo(LocalDateTime inicio, LocalDateTime fim) {
+        return a -> a.ocupaAgenda() && a.getInicio() != null
+                && a.getInicio().isBefore(fim) && inicio.isBefore(a.getFim());
     }
 
     public static Predicate<Atendimento> naSalaCirurgica(String sala) {

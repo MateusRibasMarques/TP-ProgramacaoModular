@@ -444,4 +444,54 @@ class AtendimentoServiceTest {
         assertThrows(DadosInvalidosException.class,
                 () -> atendimentoService.atualizarStatusConsulta(11L, StatusConsulta.CONFIRMADA));
     }
+
+    @Test
+    void deveEncaminharConsultaDeRotinaParaEspecialista() {
+        ConsultaRotina origem = novaConsultaRotina();
+        origem.setId(20L);
+        origem.iniciar();
+        when(atendimentoRepository.findById(20L)).thenReturn(Optional.of(origem));
+        when(profissionalService.buscarPorId(cardiologista.getId())).thenReturn(cardiologista);
+        when(pacienteService.buscarPorId(paciente.getId())).thenReturn(paciente);
+        prepararPersistencia();
+
+        ConsultaEspecializada encaminhamento = atendimentoService.encaminhar(20L, cardiologista.getId(),
+                DATA.plusDays(1), HORARIO, "Cardiologia", "Avaliar sopro cardíaco");
+
+        assertSame(origem, encaminhamento.getConsultaOrigem());
+        assertEquals(20L, encaminhamento.getConsultaOrigemId());
+        assertSame(paciente, encaminhamento.getPaciente());
+        assertEquals(StatusConsulta.AGENDADA, encaminhamento.getSituacao());
+    }
+
+    @Test
+    void naoDeveEncaminharConsultaQueAindaNaoComecou() {
+        ConsultaRotina origem = novaConsultaRotina();
+        when(atendimentoRepository.findById(20L)).thenReturn(Optional.of(origem));
+        when(profissionalService.buscarPorId(cardiologista.getId())).thenReturn(cardiologista);
+
+        assertThrows(TransicaoInvalidaException.class, () -> atendimentoService.encaminhar(20L,
+                cardiologista.getId(), DATA.plusDays(1), HORARIO, "Cardiologia", "Avaliar sopro"));
+        verify(atendimentoRepository, never()).save(any());
+    }
+
+    @Test
+    void somenteConsultaDeRotinaPodeGerarEncaminhamento() {
+        when(atendimentoRepository.findById(21L)).thenReturn(Optional.of(novaConsultaEspecializada("Cardiologia")));
+
+        assertThrows(DadosInvalidosException.class, () -> atendimentoService.encaminhar(21L,
+                cardiologista.getId(), DATA.plusDays(1), HORARIO, "Cardiologia", "Avaliar"));
+    }
+
+    @Test
+    void encaminhamentoDeveRespeitarEspecialidadeDoProfissional() {
+        ConsultaRotina origem = novaConsultaRotina();
+        origem.iniciar();
+        when(atendimentoRepository.findById(20L)).thenReturn(Optional.of(origem));
+        when(profissionalService.buscarPorId(cardiologista.getId())).thenReturn(cardiologista);
+        when(pacienteService.buscarPorId(paciente.getId())).thenReturn(paciente);
+
+        assertThrows(ProfissionalIncompativelException.class, () -> atendimentoService.encaminhar(20L,
+                cardiologista.getId(), DATA.plusDays(1), HORARIO, "Neurologia", "Avaliar"));
+    }
 }

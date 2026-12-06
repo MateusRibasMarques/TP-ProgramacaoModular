@@ -67,6 +67,7 @@ function paraFront(a) {
     detalhe: detalheDe(a),
     observacoes: a.observacoes ?? "",
     observacoesPosOperatorias: a.observacoesPosOperatorias ?? "",
+    consultaOrigemId: a.consultaOrigemId ?? null,
     acoes: acoes.filter((x) => (a.acoesDisponiveis ?? []).includes(x.valor)),
     situacao: a.situacao,
     situacaoRotulo,
@@ -91,6 +92,20 @@ export async function listarAtendimentos({ profissionalId, modalidade } = {}) {
 
 export async function listarAtendimentosDoPaciente(pacienteId) {
   return (await api.get(`/consultas/paciente/${pacienteId}`)).map(paraFront);
+}
+
+export async function buscarAtendimento(id) {
+  return paraFront(await api.get(`/consultas/${id}`));
+}
+
+export function encaminharConsulta(origemId, form) {
+  return api.post(`/consultas/${origemId}/encaminhamento`, {
+    profissionalId: Number(form.profissionalId),
+    data: form.data,
+    horario: form.hora,
+    especialidade: form.especialidade,
+    motivo: form.motivo,
+  });
 }
 
 export function executarAcao(id, acao, observacoes) {

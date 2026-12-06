@@ -4,7 +4,11 @@ import com.example.back.enums.ModalidadeAtendimento;
 import com.example.back.exceptions.ProfissionalIncompativelException;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.Entity;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.validation.constraints.NotBlank;
 
 import java.time.Duration;
@@ -16,6 +20,11 @@ public class ConsultaEspecializada extends Consulta {
 
     @NotBlank(message = "Informe a especialidade da consulta.")
     private String especialidade;
+
+    @JsonIgnore
+    @ManyToOne
+    @JoinColumn(name = "consulta_origem_id")
+    private ConsultaRotina consultaOrigem;
 
     @Override
     public ModalidadeAtendimento modalidade() {
@@ -43,6 +52,19 @@ public class ConsultaEspecializada extends Consulta {
                                  String motivo, String especialidade) {
         super(data, horario, paciente, profissionalResponsavel, observacoes, motivo);
         this.especialidade = especialidade;
+    }
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public Long getConsultaOrigemId() {
+        return consultaOrigem == null ? null : consultaOrigem.getId();
+    }
+
+    public ConsultaRotina getConsultaOrigem() {
+        return consultaOrigem;
+    }
+
+    void vincularOrigem(ConsultaRotina origem) {
+        this.consultaOrigem = origem;
     }
 
     public String getEspecialidade() {

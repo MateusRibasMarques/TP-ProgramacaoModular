@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import Layout from "../../Components/Layout/Layout";
 import {
   listarAtendimentos,
@@ -26,10 +26,11 @@ const rotuloAba = {
 
 export default function ListagemConsultas() {
   const navigate = useNavigate();
+  const [parametros] = useSearchParams();
   const [aba, setAba] = useState("Todas");
   const [busca, setBusca] = useState("");
-  const [profissionalId, setProfissionalId] = useState("");
-  const [modalidade, setModalidade] = useState("");
+  const [profissionalId, setProfissionalId] = useState(parametros.get("profissionalId") ?? "");
+  const [modalidade, setModalidade] = useState(parametros.get("modalidade") ?? "");
 
   const carregarAtendimentos = useCallback(
     () => listarAtendimentos({ profissionalId, modalidade }),
@@ -232,7 +233,10 @@ export default function ListagemConsultas() {
                     </td>
                     <td>{c.pacienteNome}</td>
                     <td>{c.profissionalNome}</td>
-                    <td>{c.modalidadeRotulo}</td>
+                    <td>
+                      {c.modalidadeRotulo}
+                      {c.consultaOrigemId && <div className={styles.meta}>Encaminhamento</div>}
+                    </td>
                     <td className={styles.motivo} title={[c.detalhe, c.observacoes].filter(Boolean).join(" — ")}>
                       {c.detalhe}
                       {(c.observacoes || c.observacoesPosOperatorias) && (
@@ -257,6 +261,15 @@ export default function ListagemConsultas() {
                             {acao.rotulo}
                           </button>
                         ))}
+                        {c.modalidade === "CONSULTA_ROTINA" &&
+                          (c.situacao === "EM_ATENDIMENTO" || c.situacao === "CONCLUIDA") && (
+                            <button
+                              className={styles.btnMini}
+                              onClick={() => navigate(`/consultas/agendar?encaminhar=${c.id}`)}
+                            >
+                              Encaminhar
+                            </button>
+                          )}
                         <button className={styles.btnMini} onClick={() => abrirObservacoes(c)}>
                           Observações
                         </button>

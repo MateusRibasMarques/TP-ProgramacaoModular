@@ -30,6 +30,11 @@ public class Cirurgiao extends Profissional {
     }
 
     @Override
+    public boolean realizaCirurgias() {
+        return true;
+    }
+
+    @Override
     public boolean habilitadoParaCirurgia(String tipoCirurgia) {
         return Textos.equivalentes(areaAtuacaoCirurgica, tipoCirurgia);
     }

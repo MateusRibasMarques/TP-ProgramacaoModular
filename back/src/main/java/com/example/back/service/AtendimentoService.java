@@ -8,7 +8,10 @@ import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.exceptions.TransicaoInvalidaException;
 import com.example.back.model.atendimento.Atendimento;
 import com.example.back.model.atendimento.Consulta;
+import com.example.back.model.atendimento.ConsultaEspecializada;
+import com.example.back.model.atendimento.ConsultaRotina;
 import com.example.back.model.atendimento.ProcedimentoCirurgico;
+import com.example.back.model.profissional.Profissional;
 import com.example.back.repository.AtendimentoRepository;
 import com.example.back.repository.InternacaoRepository;
 import com.example.back.util.Filtros;
@@ -17,7 +20,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.function.Predicate;
@@ -108,6 +113,17 @@ public class AtendimentoService extends ServicoCrud<Atendimento, Long> {
             throw new AtendimentoIndisponivelException(mensagem + " em " + existente.getData().format(DIA)
                     + " das " + existente.getInicio().format(HORA) + " às " + existente.getFim().format(HORA) + ".");
         });
+    }
+
+    @Transactional
+    public ConsultaEspecializada encaminhar(Long consultaOrigemId, Long especialistaId, LocalDate data,
+            LocalTime horario, String especialidade, String motivo) {
+        if (!(buscarPorId(consultaOrigemId) instanceof ConsultaRotina origem)) {
+            throw new DadosInvalidosException(
+                    "Somente consultas de rotina com o clínico geral podem gerar encaminhamentos.");
+        }
+        Profissional especialista = profissionalService.buscarPorId(especialistaId);
+        return (ConsultaEspecializada) salvar(origem.encaminhar(data, horario, especialista, especialidade, motivo));
     }
 
     @Transactional

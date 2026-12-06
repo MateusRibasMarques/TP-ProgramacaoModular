@@ -158,6 +158,14 @@ export default function ListagemProfissionais() {
                         >
                           Editar
                         </button>
+                        {p.tipo === "CIRURGIAO" && (
+                          <button
+                            className={styles.btnMini}
+                            onClick={() => navigate(`/consultas?profissionalId=${p.id}&modalidade=CIRURGIA`)}
+                          >
+                            Procedimentos
+                          </button>
+                        )}
                         <button
                           className={`${styles.btnMini} ${styles.btnDanger}`}
                           onClick={() => excluir(p.id)}
