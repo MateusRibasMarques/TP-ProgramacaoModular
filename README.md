@@ -130,6 +130,37 @@ Acesse a interface no navegador pelo endereço informado pelo Vite no terminal, 
 
 `http://localhost:5173`
 
+Observações sobre o frontend:
+
+- Ele consome a API em `http://localhost:8080`. Para usar outro endereço, defina a variável `VITE_API_URL` antes de rodar.
+- O backend libera requisições (CORS) apenas da origem `http://localhost:5173`, que é a porta padrão do Vite.
+- A fonte **IBM Plex Sans** é carregada do Google Fonts; sem internet, o navegador usa uma fonte do sistema e a interface continua funcionando.
+
+### 5. Executando os testes
+
+Os testes unitários (JUnit 5 e Mockito) ficam em `back/src/test`. Para rodá-los, a partir da pasta `back`:
+
+```powershell
+.\mvnw test "-Dtest=!BackApplicationTests"
+```
+
+O teste `BackApplicationTests` sobe a aplicação inteira e por isso exige o PostgreSQL configurado; os demais não dependem de banco. Eles cobrem as regras de agendamento (conflitos de horário, de paciente e de sala cirúrgica, compatibilidade de especialidade e habilitação de cirurgiões), as internações (vagas, capacidade, alta e internação simultânea), as exceções personalizadas, os filtros e os indicadores.
+
+---
+
+## 🔌 Principais endpoints da API
+
+| Recurso | Endpoints |
+|---|---|
+| Pacientes | `GET /pacientes`, `GET /pacientes/{id}`, `POST /pacientes`, `PUT /pacientes/{id}`, `DELETE /pacientes/{id}` |
+| Profissionais | `GET /profissionais`, `GET /profissionais/{id}`, `POST /profissionais`, `PUT /profissionais/{id}`, `DELETE /profissionais/{id}` |
+| Quartos | `GET /quartos`, `GET /quartos/disponiveis`, `GET /quartos/{id}`, `POST /quartos`, `PUT /quartos/{id}`, `DELETE /quartos/{id}` |
+| Atendimentos | `GET /consultas` (filtros opcionais `pacienteId`, `profissionalId` e `situacao`), `GET /consultas/{id}`, `GET /consultas/paciente/{id}`, `GET /consultas/profissional/{id}`, `GET /consultas/emergencias/prioridade`, `POST /consultas`, `PUT /consultas/{id}/status?status=`, `DELETE /consultas/{id}` |
+| Internações | `GET /internacoes`, `GET /internacoes/{id}`, `POST /internacoes`, `PUT /internacoes/{id}/alta?dataAlta=` |
+| Indicadores | `GET /indicadores/consultas-realizadas?inicio=&fim=`, `GET /indicadores/atendimentos-por-modalidade`, `GET /indicadores/atendimentos-por-profissional`, `GET /indicadores/quartos` |
+
+Violações das regras de negócio retornam uma mensagem no campo `erro`: conflitos de agenda e quarto sem vagas retornam **409**, profissional incompatível e estados inválidos retornam **400**, e registros inexistentes retornam **404**.
+
 ---
 
 ## 🚀 Entregas da Sprint 2
@@ -151,3 +182,4 @@ Acesse a interface no navegador pelo endereço informado pelo Vite no terminal, 
 - **Testes JUnit:** regras de agendamento, internações, consultas e indicadores, cobrindo cenários de sucesso e de bloqueio.
 - **Integração front-end, API e banco:** todas as telas (pacientes, profissionais, quartos, consultas, internações, histórico e indicadores) consomem a API REST e persistem no PostgreSQL.
 - **Dados de exemplo** carregados automaticamente com o banco vazio.
+- **Nova identidade visual** do frontend (azul e branco) e busca de pacientes na barra superior.
