@@ -5,17 +5,17 @@
 
 .crumb {
   margin-bottom: 10px;
-  font-size: 11px;
-  color: #5f7168;
+  font-size: 13px;
+  color: #566d8e;
 }
 
 .crumb a {
-  color: #5f7168;
+  color: #566d8e;
   text-decoration: none;
 }
 
 .crumb strong {
-  color: #166534;
+  color: #1352b4;
   font-weight: 600;
 }
 
@@ -25,54 +25,54 @@
   justify-content: space-between;
   padding-bottom: 16px;
   margin-bottom: 18px;
-  border-bottom: 1px solid #e3ece6;
+  border-bottom: 1px solid #e1ebf7;
 }
 
 .title {
   margin: 0;
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 700;
-  color: #14231b;
+  color: #0c2340;
 }
 
 .sub {
   margin: 4px 0 0;
-  font-size: 12px;
-  color: #5f7168;
+  font-size: 14px;
+  color: #566d8e;
 }
 
 .btnPrimary {
   padding: 10px 18px;
-  border: 1px solid #166534;
+  border: 1px solid #1352b4;
   border-radius: 6px;
-  background: #166534;
+  background: #1352b4;
   color: #ffffff;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .btnPrimary:hover {
-  background: #124d29;
+  background: #0e3f8c;
 }
 
 .btnOutline {
   padding: 9px 16px;
-  border: 1px solid #166534;
+  border: 1px solid #1352b4;
   border-radius: 6px;
   background: #ffffff;
-  color: #166534;
-  font-size: 12px;
+  color: #1352b4;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .btnOutline:hover {
-  background: #f1f8f3;
+  background: #f2f7fd;
 }
 
 .card {
-  border: 1px solid #d9e8de;
+  border: 1px solid #d5e3f4;
   border-radius: 8px;
   background: #ffffff;
   overflow: hidden;
@@ -80,11 +80,11 @@
 
 .cardHead {
   padding: 14px 20px;
-  border-bottom: 1px solid #d9e8de;
-  background: #f1f8f3;
-  font-size: 13px;
+  border-bottom: 1px solid #d5e3f4;
+  background: #f2f7fd;
+  font-size: 15px;
   font-weight: 700;
-  color: #14231b;
+  color: #0c2340;
 }
 
 .grid {
@@ -105,30 +105,30 @@
 }
 
 .label {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  color: #3b4a42;
+  color: #33465e;
 }
 
 .input {
   height: 36px;
   padding: 0 10px;
-  border: 1px solid #d9e8de;
+  border: 1px solid #d5e3f4;
   border-radius: 6px;
   background: #ffffff;
-  font-size: 12px;
-  color: #1f2d26;
+  font-size: 14px;
+  color: #1b2b42;
   outline: none;
   font-family: inherit;
 }
 
 .input:focus {
-  border-color: #166534;
-  box-shadow: 0 0 0 2px #e3f3e8;
+  border-color: #1352b4;
+  box-shadow: 0 0 0 2px #e6f0fc;
 }
 
 .erro {
-  font-size: 10px;
+  font-size: 12px;
   color: #b42318;
 }
 
@@ -137,8 +137,8 @@
   justify-content: flex-end;
   gap: 10px;
   padding: 16px 20px;
-  border-top: 1px solid #d9e8de;
-  background: #f1f8f3;
+  border-top: 1px solid #d5e3f4;
+  background: #f2f7fd;
 }
 
 
@@ -158,9 +158,9 @@
 .badgeNovo {
   padding: 3px 10px;
   border-radius: 999px;
-  background: #e3f3e8;
-  color: #166534;
-  font-size: 10px;
+  background: #e6f0fc;
+  color: #1352b4;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -175,8 +175,8 @@
 
 .foto p {
   margin: 0;
-  font-size: 10px;
-  color: #6b7d73;
+  font-size: 12px;
+  color: #5f7596;
 }
 
 .fotoBox {
@@ -187,16 +187,16 @@
   gap: 6px;
   width: 130px;
   height: 130px;
-  border: 2px dashed #d9e8de;
+  border: 2px dashed #d5e3f4;
   border-radius: 50%;
-  background: #f4f9f6;
-  font-size: 11px;
-  color: #166534;
+  background: #f5f9fe;
+  font-size: 13px;
+  color: #1352b4;
   cursor: pointer;
 }
 
 .fotoBox:hover {
-  border-color: #166534;
+  border-color: #1352b4;
 }
 
 .fotoIcone {
@@ -205,11 +205,11 @@
 
 .dica {
   padding: 10px 12px;
-  border: 1px solid #d9e8de;
+  border: 1px solid #d5e3f4;
   border-radius: 6px;
-  background: #f1f8f3;
-  font-size: 11px;
-  color: #166534;
+  background: #f2f7fd;
+  font-size: 13px;
+  color: #1352b4;
   text-align: left;
 }
 
@@ -242,14 +242,14 @@
 .fotoIniciais {
   font-size: 30px;
   font-weight: 700;
-  color: #166534;
+  color: #1352b4;
 }
 
 .prontuario {
   padding: 4px 12px;
   border-radius: 999px;
-  background: #e3f3e8;
-  color: #166534;
-  font-size: 11px;
+  background: #e6f0fc;
+  color: #1352b4;
+  font-size: 13px;
   font-weight: 700;
 }

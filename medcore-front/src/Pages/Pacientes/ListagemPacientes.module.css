@@ -5,17 +5,17 @@
 
 .crumb {
   margin-bottom: 10px;
-  font-size: 11px;
-  color: #5f7168;
+  font-size: 13px;
+  color: #566d8e;
 }
 
 .crumb a {
-  color: #5f7168;
+  color: #566d8e;
   text-decoration: none;
 }
 
 .crumb strong {
-  color: #166534;
+  color: #1352b4;
   font-weight: 600;
 }
 
@@ -25,35 +25,35 @@
   justify-content: space-between;
   padding-bottom: 16px;
   margin-bottom: 18px;
-  border-bottom: 1px solid #e3ece6;
+  border-bottom: 1px solid #e1ebf7;
 }
 
 .title {
   margin: 0;
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 700;
-  color: #14231b;
+  color: #0c2340;
 }
 
 .sub {
   margin: 4px 0 0;
-  font-size: 12px;
-  color: #5f7168;
+  font-size: 14px;
+  color: #566d8e;
 }
 
 .btnPrimary {
   padding: 10px 16px;
-  border: 1px solid #166534;
+  border: 1px solid #1352b4;
   border-radius: 6px;
-  background: #166534;
+  background: #1352b4;
   color: #ffffff;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .btnPrimary:hover {
-  background: #124d29;
+  background: #0e3f8c;
 }
 
 .stats {
@@ -68,26 +68,25 @@
   flex-direction: column;
   gap: 4px;
   padding: 14px 16px;
-  border: 1px solid #e3ece6;
-  border-top: 3px solid #166534;
+  border: 1px solid #e1ebf7;
   border-radius: 8px;
   background: #ffffff;
 }
 
 .stat span {
-  font-size: 10px;
-  color: #6b7d73;
+  font-size: 12px;
+  color: #5f7596;
 }
 
 .stat strong {
-  font-size: 22px;
-  color: #14502b;
+  font-size: 26px;
+  color: #0e3f8c;
 }
 
 .panel {
-  border: 1px solid #d9e8de;
+  border: 1px solid #d5e3f4;
   border-radius: 8px;
-  background: #f1f8f3;
+  background: #f2f7fd;
   overflow: hidden;
 }
 
@@ -98,7 +97,7 @@
   gap: 12px;
   flex-wrap: wrap;
   padding: 0 16px;
-  border-bottom: 1px solid #d9e8de;
+  border-bottom: 1px solid #d5e3f4;
 }
 
 .tabs {
@@ -113,19 +112,19 @@
   border: none;
   border-bottom: 2px solid transparent;
   background: transparent;
-  font-size: 11px;
-  color: #5f7168;
+  font-size: 13px;
+  color: #566d8e;
   cursor: pointer;
 }
 
 .tab:hover {
-  color: #166534;
+  color: #1352b4;
 }
 
 .tabAtiva {
-  border-bottom-color: #166534;
-  background: #e3f3e8;
-  color: #166534;
+  border-bottom-color: #1352b4;
+  background: #e6f0fc;
+  color: #1352b4;
   font-weight: 700;
 }
 
@@ -137,9 +136,9 @@
   height: 16px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #166534;
+  background: #1352b4;
   color: #ffffff;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -148,16 +147,16 @@
   width: 260px;
   margin-bottom: 8px;
   padding: 0 10px;
-  border: 1px solid #d9e8de;
+  border: 1px solid #d5e3f4;
   border-radius: 6px;
   background: #ffffff;
-  font-size: 11px;
-  color: #1f2d26;
+  font-size: 13px;
+  color: #1b2b42;
   outline: none;
 }
 
 .input:focus {
-  border-color: #166534;
+  border-color: #1352b4;
 }
 
 .tableWrap {
@@ -172,9 +171,10 @@
 
 .table th {
   padding: 12px 14px;
-  background: #0f5c33;
-  color: #ffffff;
-  font-size: 10px;
+  background: #e6f0fc;
+  color: #0c2340;
+  border-bottom: 1px solid #d5e3f4;
+  font-size: 12px;
   font-weight: 700;
   text-align: left;
   white-space: nowrap;
@@ -182,25 +182,25 @@
 
 .table td {
   padding: 12px 14px;
-  border-bottom: 1px solid #e3ece6;
-  font-size: 11px;
-  color: #1f2d26;
+  border-bottom: 1px solid #e1ebf7;
+  font-size: 13px;
+  color: #1b2b42;
   white-space: nowrap;
 }
 
 .table tbody tr:nth-child(even) {
-  background: #f3f9f5;
+  background: #f5f9fe;
 }
 
 .nome {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  color: #14231b;
+  color: #0c2340;
 }
 
 .meta {
-  font-size: 10px;
-  color: #6b7d73;
+  font-size: 12px;
+  color: #5f7596;
 }
 
 
@@ -208,7 +208,7 @@
   display: inline-block;
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -222,17 +222,17 @@
 
 .btnMini {
   padding: 4px 10px;
-  border: 1px solid #d9e8de;
+  border: 1px solid #d5e3f4;
   border-radius: 4px;
   background: #ffffff;
-  color: #166534;
-  font-size: 10px;
+  color: #1352b4;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .btnMini:hover {
-  background: #f1f8f3;
+  background: #f2f7fd;
 }
 
 .btnDanger {
@@ -246,23 +246,23 @@
 .vazio {
   padding: 28px 0;
   text-align: center;
-  color: #6b7d73;
+  color: #5f7596;
 }
 
 .footer {
   padding: 14px 16px;
-  border-top: 1px solid #d9e8de;
+  border-top: 1px solid #d5e3f4;
   background: #ffffff;
-  font-size: 11px;
-  color: #6b7d73;
+  font-size: 13px;
+  color: #5f7596;
 }
 .stat small {
-  font-size: 10px;
-  color: #6b7d73;
+  font-size: 12px;
+  color: #5f7596;
 }
 
 .stat .positivo {
-  color: #166534;
+  color: #1352b4;
   font-weight: 600;
 }
 
@@ -280,15 +280,15 @@
   height: 28px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #e3f3e8;
-  color: #166534;
-  font-size: 10px;
+  background: #e6f0fc;
+  color: #1352b4;
+  font-size: 12px;
   font-weight: 700;
 }
 
 .ativo {
-  background: #e3f3e8;
-  color: #166534;
+  background: #e6f0fc;
+  color: #1352b4;
 }
 
 .atendimento {
@@ -302,8 +302,8 @@
 }
 
 .inativo {
-  background: #eef2ef;
-  color: #5f7168;
+  background: #edf2f9;
+  color: #566d8e;
 }
 
 @media (max-width: 860px) {

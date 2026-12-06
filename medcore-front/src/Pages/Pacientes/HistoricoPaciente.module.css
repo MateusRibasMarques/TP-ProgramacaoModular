@@ -5,17 +5,17 @@
 
 .crumb {
   margin-bottom: 10px;
-  font-size: 11px;
-  color: #5f7168;
+  font-size: 13px;
+  color: #566d8e;
 }
 
 .crumb a {
-  color: #5f7168;
+  color: #566d8e;
   text-decoration: none;
 }
 
 .crumb strong {
-  color: #166534;
+  color: #1352b4;
   font-weight: 600;
 }
 
@@ -25,20 +25,20 @@
   justify-content: space-between;
   padding-bottom: 16px;
   margin-bottom: 18px;
-  border-bottom: 1px solid #e3ece6;
+  border-bottom: 1px solid #e1ebf7;
 }
 
 .title {
   margin: 0;
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 700;
-  color: #14231b;
+  color: #0c2340;
 }
 
 .sub {
   margin: 4px 0 0;
-  font-size: 12px;
-  color: #5f7168;
+  font-size: 14px;
+  color: #566d8e;
 }
 
 .headAcoes {
@@ -48,32 +48,32 @@
 
 .btnPrimary {
   padding: 10px 18px;
-  border: 1px solid #166534;
+  border: 1px solid #1352b4;
   border-radius: 6px;
-  background: #166534;
+  background: #1352b4;
   color: #ffffff;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .btnPrimary:hover {
-  background: #124d29;
+  background: #0e3f8c;
 }
 
 .btnOutline {
   padding: 9px 16px;
-  border: 1px solid #166534;
+  border: 1px solid #1352b4;
   border-radius: 6px;
   background: #ffffff;
-  color: #166534;
-  font-size: 12px;
+  color: #1352b4;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .btnOutline:hover {
-  background: #f1f8f3;
+  background: #f2f7fd;
 }
 
 .perfil {
@@ -82,8 +82,7 @@
   gap: 14px;
   margin-bottom: 18px;
   padding: 16px 20px;
-  border: 1px solid #e3ece6;
-  border-top: 3px solid #166534;
+  border: 1px solid #e1ebf7;
   border-radius: 8px;
   background: #ffffff;
 }
@@ -96,9 +95,9 @@
   height: 44px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #166534;
+  background: #1352b4;
   color: #ffffff;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -112,22 +111,22 @@
 }
 
 .nome {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
-  color: #14231b;
+  color: #0c2340;
 }
 
 .meta {
-  font-size: 10px;
-  color: #6b7d73;
+  font-size: 12px;
+  color: #5f7596;
 }
 
 .prontuario {
   padding: 4px 12px;
   border-radius: 999px;
-  background: #e3f3e8;
-  color: #166534;
-  font-size: 11px;
+  background: #e6f0fc;
+  color: #1352b4;
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -140,7 +139,7 @@
 }
 
 .card {
-  border: 1px solid #d9e8de;
+  border: 1px solid #d5e3f4;
   border-radius: 8px;
   background: #ffffff;
   overflow: hidden;
@@ -148,11 +147,11 @@
 
 .cardHead {
   padding: 14px 20px;
-  border-bottom: 1px solid #d9e8de;
-  background: #f1f8f3;
-  font-size: 13px;
+  border-bottom: 1px solid #d5e3f4;
+  background: #f2f7fd;
+  font-size: 15px;
   font-weight: 700;
-  color: #14231b;
+  color: #0c2340;
 }
 
 .resumo {
@@ -166,7 +165,7 @@
   flex-direction: column;
   gap: 2px;
   padding: 10px 0;
-  border-bottom: 1px solid #e3ece6;
+  border-bottom: 1px solid #e1ebf7;
 }
 
 .resumo li:last-child {
@@ -174,13 +173,13 @@
 }
 
 .resumo span {
-  font-size: 10px;
-  color: #6b7d73;
+  font-size: 12px;
+  color: #5f7596;
 }
 
 .resumo strong {
-  font-size: 12px;
-  color: #14231b;
+  font-size: 14px;
+  color: #0c2340;
 }
 
 .alergias {
@@ -189,7 +188,7 @@
   border: 1px solid #f5c2bc;
   border-radius: 6px;
   background: #fdecea;
-  font-size: 11px;
+  font-size: 13px;
   color: #b42318;
 }
 
@@ -205,33 +204,32 @@
   flex-direction: column;
   gap: 4px;
   padding: 14px 16px;
-  border: 1px solid #e3ece6;
-  border-top: 3px solid #166534;
+  border: 1px solid #e1ebf7;
   border-radius: 8px;
   background: #ffffff;
 }
 
 .stat span {
-  font-size: 10px;
-  color: #6b7d73;
+  font-size: 12px;
+  color: #5f7596;
 }
 
 .stat strong {
-  font-size: 22px;
-  color: #14502b;
+  font-size: 26px;
+  color: #0e3f8c;
 }
 
 .panel {
-  border: 1px solid #d9e8de;
+  border: 1px solid #d5e3f4;
   border-radius: 8px;
-  background: #f1f8f3;
+  background: #f2f7fd;
   overflow: hidden;
 }
 
 .tabs {
   display: flex;
   padding: 0 16px;
-  border-bottom: 1px solid #d9e8de;
+  border-bottom: 1px solid #d5e3f4;
 }
 
 .tab {
@@ -242,19 +240,19 @@
   border: none;
   border-bottom: 2px solid transparent;
   background: transparent;
-  font-size: 11px;
-  color: #5f7168;
+  font-size: 13px;
+  color: #566d8e;
   cursor: pointer;
 }
 
 .tab:hover {
-  color: #166534;
+  color: #1352b4;
 }
 
 .tabAtiva {
-  border-bottom-color: #166534;
-  background: #e3f3e8;
-  color: #166534;
+  border-bottom-color: #1352b4;
+  background: #e6f0fc;
+  color: #1352b4;
   font-weight: 700;
 }
 
@@ -266,9 +264,9 @@
   height: 16px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #166534;
+  background: #1352b4;
   color: #ffffff;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -291,7 +289,7 @@
   bottom: 0;
   left: 5px;
   width: 2px;
-  background: #e3ece6;
+  background: #e1ebf7;
 }
 
 .timelineDot {
@@ -299,32 +297,32 @@
   height: 12px;
   margin-top: 2px;
   flex-shrink: 0;
-  border: 2px solid #166534;
+  border: 2px solid #1352b4;
   border-radius: 50%;
-  background: #e3f3e8;
+  background: #e6f0fc;
   box-sizing: border-box;
 }
 
 .timelineConteudo {
   flex: 1;
   padding: 12px 14px;
-  border: 1px solid #e3ece6;
+  border: 1px solid #e1ebf7;
   border-radius: 8px;
 }
 
 .timelineConteudo p {
   margin: 6px 0 8px;
-  font-size: 11px;
-  color: #1f2d26;
+  font-size: 13px;
+  color: #1b2b42;
 }
 
 .badge {
   display: inline-block;
   padding: 3px 10px;
   border-radius: 999px;
-  background: #e3f3e8;
-  color: #166534;
-  font-size: 10px;
+  background: #e6f0fc;
+  color: #1352b4;
+  font-size: 12px;
   font-weight: 700;
 }
 
