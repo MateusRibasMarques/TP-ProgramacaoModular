@@ -1,10 +1,11 @@
 package com.example.back.model.atendimento;
 
-
-
+import com.example.back.enums.ModalidadeAtendimento;
+import com.example.back.exceptions.ProfissionalIncompativelException;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
 import jakarta.persistence.Entity;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
 
@@ -14,8 +15,16 @@ public class ConsultaEspecializada extends Consulta {
     private String especialidade;
 
     @Override
-    public String modalidade() {
-        return "CONSULTA_ESPECIALIZADA";
+    public ModalidadeAtendimento modalidade() {
+        return ModalidadeAtendimento.CONSULTA_ESPECIALIZADA;
+    }
+
+    @Override
+    public void validarProfissional(Profissional profissional) {
+        if (!profissional.atendeEspecialidade(especialidade)) {
+            throw new ProfissionalIncompativelException(
+                    "O profissional não atende a especialidade " + especialidade + ".");
+        }
     }
 
     public ConsultaEspecializada() {

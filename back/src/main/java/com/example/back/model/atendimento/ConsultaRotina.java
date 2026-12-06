@@ -1,9 +1,11 @@
 package com.example.back.model.atendimento;
 
-
+import com.example.back.enums.ModalidadeAtendimento;
+import com.example.back.exceptions.ProfissionalIncompativelException;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
 import jakarta.persistence.Entity;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
 
@@ -11,8 +13,16 @@ import java.time.LocalTime;
 public class ConsultaRotina extends Consulta {
 
     @Override
-    public String modalidade() {
-        return "CONSULTA_ROTINA";
+    public ModalidadeAtendimento modalidade() {
+        return ModalidadeAtendimento.CONSULTA_ROTINA;
+    }
+
+    @Override
+    public void validarProfissional(Profissional profissional) {
+        if (!profissional.realizaAtendimentoClinico()) {
+            throw new ProfissionalIncompativelException(
+                    "A consulta de rotina deve ser realizada por um médico clínico geral.");
+        }
     }
 
     public ConsultaRotina() {

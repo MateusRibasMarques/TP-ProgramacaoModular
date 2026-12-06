@@ -1,8 +1,6 @@
 package com.example.back.model.profissional;
 
-import com.example.back.exceptions.ProfissionalIncompativelException;
-import com.example.back.model.atendimento.Atendimento;
-import com.example.back.model.atendimento.ProcedimentoCirurgico;
+import com.example.back.util.Textos;
 import jakarta.persistence.Entity;
 
 @Entity
@@ -20,23 +18,18 @@ public class Cirurgiao extends Profissional {
     }
 
     @Override
-    public void validarAtendimento(Atendimento atendimento) {
-        if (!(atendimento instanceof ProcedimentoCirurgico procedimento)) {
-            throw new ProfissionalIncompativelException(
-                "Cirurgião deve realizar procedimentos cirúrgicos."
-            );
-        }
-
-        if (!isHabilitadoPara(procedimento.getTipoCirurgia())) {
-            throw new ProfissionalIncompativelException(
-                "Cirurgião não habilitado para o tipo de cirurgia informado."
-            );
-        }
+    public String areaAtuacao() {
+        return areaAtuacaoCirurgica;
     }
 
-    public boolean isHabilitadoPara(String tipoCirurgia) {
-        return areaAtuacaoCirurgica != null &&
-               areaAtuacaoCirurgica.equalsIgnoreCase(tipoCirurgia);
+    @Override
+    protected void copiarDadosEspecificosDe(Profissional dados) {
+        this.areaAtuacaoCirurgica = ((Cirurgiao) dados).getAreaAtuacaoCirurgica();
+    }
+
+    @Override
+    public boolean habilitadoParaCirurgia(String tipoCirurgia) {
+        return Textos.equivalentes(areaAtuacaoCirurgica, tipoCirurgia);
     }
 
     public String getAreaAtuacaoCirurgica() {

@@ -69,7 +69,7 @@ class ProfissionalTest {
         Cirurgiao cirurgiao = new Cirurgiao();
         cirurgiao.setAreaAtuacaoCirurgica("Ortopédica");
 
-        assertTrue(cirurgiao.isHabilitadoPara("ortopédica"));
+        assertTrue(cirurgiao.habilitadoParaCirurgia("ortopédica"));
         assertDoesNotThrow(() -> cirurgiao.validarAtendimento(procedimentoDe("Ortopédica")));
     }
 
@@ -78,7 +78,7 @@ class ProfissionalTest {
         Cirurgiao cirurgiao = new Cirurgiao();
         cirurgiao.setAreaAtuacaoCirurgica("Ortopédica");
 
-        assertFalse(cirurgiao.isHabilitadoPara("Cardíaca"));
+        assertFalse(cirurgiao.habilitadoParaCirurgia("Cardíaca"));
         assertThrows(ProfissionalIncompativelException.class,
                 () -> cirurgiao.validarAtendimento(procedimentoDe("Cardíaca")));
     }

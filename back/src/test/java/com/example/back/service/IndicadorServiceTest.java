@@ -1,10 +1,11 @@
 package com.example.back.service;
 
-import com.example.back.exceptions.DadosInvalidosException;
+import com.example.back.enums.ModalidadeAtendimento;
 import com.example.back.enums.PrioridadeAtendimento;
 import com.example.back.enums.StatusConsulta;
 import com.example.back.enums.StatusQuarto;
 import com.example.back.enums.TipoQuarto;
+import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.model.atendimento.*;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.MedicoClinicoGeral;
@@ -105,12 +106,12 @@ class IndicadorServiceTest {
                 consulta(LocalDate.of(2026, 12, 2), ana, StatusConsulta.AGENDADA),
                 especializada, emergencia(ana), cirurgia));
 
-        Map<String, Long> resultado = service.atendimentosPorModalidade();
+        Map<ModalidadeAtendimento, Long> resultado = service.atendimentosPorModalidade();
 
-        assertEquals(2L, resultado.get("CONSULTA_ROTINA"));
-        assertEquals(1L, resultado.get("CONSULTA_ESPECIALIZADA"));
-        assertEquals(1L, resultado.get("EMERGENCIA"));
-        assertEquals(1L, resultado.get("CIRURGIA"));
+        assertEquals(2L, resultado.get(ModalidadeAtendimento.CONSULTA_ROTINA));
+        assertEquals(1L, resultado.get(ModalidadeAtendimento.CONSULTA_ESPECIALIZADA));
+        assertEquals(1L, resultado.get(ModalidadeAtendimento.EMERGENCIA));
+        assertEquals(1L, resultado.get(ModalidadeAtendimento.CIRURGIA));
         assertEquals(4, resultado.size());
     }
 

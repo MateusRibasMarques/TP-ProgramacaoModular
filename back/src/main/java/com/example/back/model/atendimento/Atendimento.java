@@ -1,10 +1,12 @@
 package com.example.back.model.atendimento;
 
+import com.example.back.enums.ModalidadeAtendimento;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import jakarta.persistence.*;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
 
@@ -47,7 +49,9 @@ public abstract class Atendimento {
         this.profissionalResponsavel = profissionalResponsavel;
     }
 
-    public abstract String modalidade();
+    public abstract ModalidadeAtendimento modalidade();
+
+    public abstract void validarProfissional(Profissional profissional);
 
     public abstract String situacaoNome();
 

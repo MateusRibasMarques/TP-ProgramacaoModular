@@ -1,13 +1,16 @@
 package com.example.back.model.atendimento;
 
-import com.example.back.exceptions.TransicaoInvalidaException;
+import com.example.back.enums.ModalidadeAtendimento;
 import com.example.back.enums.StatusProcedimento;
+import com.example.back.exceptions.ProfissionalIncompativelException;
+import com.example.back.exceptions.TransicaoInvalidaException;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
 import jakarta.persistence.*;
+
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 @Entity
 public class ProcedimentoCirurgico extends Atendimento {
@@ -39,8 +42,16 @@ public class ProcedimentoCirurgico extends Atendimento {
     }
 
     @Override
-    public String modalidade() {
-        return "CIRURGIA";
+    public ModalidadeAtendimento modalidade() {
+        return ModalidadeAtendimento.CIRURGIA;
+    }
+
+    @Override
+    public void validarProfissional(Profissional profissional) {
+        if (!profissional.habilitadoParaCirurgia(tipoCirurgia)) {
+            throw new ProfissionalIncompativelException(
+                    "O profissional não é um cirurgião habilitado para cirurgia " + tipoCirurgia + ".");
+        }
     }
 
     @Override

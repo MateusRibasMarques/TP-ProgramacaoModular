@@ -1,5 +1,6 @@
 package com.example.back.controller;
 
+import com.example.back.enums.ModalidadeAtendimento;
 import com.example.back.enums.StatusQuarto;
 import com.example.back.service.IndicadorService;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -27,7 +28,7 @@ public class IndicadorController {
     }
 
     @GetMapping("/atendimentos-por-modalidade")
-    public Map<String, Long> porModalidade() {
+    public Map<ModalidadeAtendimento, Long> porModalidade() {
         return indicadorService.atendimentosPorModalidade();
     }
 

@@ -21,7 +21,7 @@ public class InternacaoController {
 
     @GetMapping
     public List<Internacao> listarTodas() {
-        return internacaoService.listarTodas();
+        return internacaoService.listarTodos();
     }
 
     @GetMapping("/{id}")

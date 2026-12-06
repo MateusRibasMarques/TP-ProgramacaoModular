@@ -34,7 +34,34 @@ public abstract class Profissional {
         this.email = email;
     }
 
-    public abstract void validarAtendimento(Atendimento atendimento);
+    public final void validarAtendimento(Atendimento atendimento) {
+        atendimento.validarProfissional(this);
+    }
+
+    public abstract String areaAtuacao();
+
+    public void atualizarCom(Profissional dados) {
+        this.nome = dados.getNome();
+        this.registroProfissional = dados.getRegistroProfissional();
+        this.telefone = dados.getTelefone();
+        this.email = dados.getEmail();
+        copiarDadosEspecificosDe(dados);
+    }
+
+    protected void copiarDadosEspecificosDe(Profissional dados) {
+    }
+
+    public boolean realizaAtendimentoClinico() {
+        return false;
+    }
+
+    public boolean atendeEspecialidade(String especialidade) {
+        return false;
+    }
+
+    public boolean habilitadoParaCirurgia(String tipoCirurgia) {
+        return false;
+    }
 
     public Long getId() {
         return id;

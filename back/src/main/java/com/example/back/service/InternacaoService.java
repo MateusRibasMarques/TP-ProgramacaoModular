@@ -1,11 +1,10 @@
 
 package com.example.back.service;
 
-import com.example.back.exceptions.TransicaoInvalidaException;
-import com.example.back.exceptions.RecursoNaoEncontradoException;
-import com.example.back.exceptions.PacienteJaInternadoException;
-import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.enums.StatusInternacao;
+import com.example.back.exceptions.DadosInvalidosException;
+import com.example.back.exceptions.PacienteJaInternadoException;
+import com.example.back.exceptions.TransicaoInvalidaException;
 import com.example.back.model.internacao.Internacao;
 import com.example.back.model.quarto.Quarto;
 import com.example.back.repository.InternacaoRepository;
@@ -13,10 +12,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.util.List;
 
 @Service
-public class InternacaoService {
+public class InternacaoService extends ServicoCrud<Internacao, Long> {
 
     private final InternacaoRepository internacaoRepository;
     private final QuartoService quartoService;
@@ -27,19 +25,11 @@ public class InternacaoService {
             QuartoService quartoService,
             PacienteService pacienteService,
             ProfissionalService profissionalService) {
+        super(internacaoRepository, "Internação não encontrada.");
         this.internacaoRepository = internacaoRepository;
         this.quartoService = quartoService;
         this.pacienteService = pacienteService;
         this.profissionalService = profissionalService;
-    }
-
-    public List<Internacao> listarTodas() {
-        return internacaoRepository.findAll();
-    }
-
-    public Internacao buscarPorId(Long id) {
-        return internacaoRepository.findById(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Internação não encontrada."));
     }
 
     @Transactional

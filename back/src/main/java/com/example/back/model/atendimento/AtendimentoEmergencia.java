@@ -1,12 +1,15 @@
 
 package com.example.back.model.atendimento;
 
-import com.example.back.exceptions.TransicaoInvalidaException;
+import com.example.back.enums.ModalidadeAtendimento;
 import com.example.back.enums.PrioridadeAtendimento;
 import com.example.back.enums.StatusAtendimentoEmergencia;
+import com.example.back.exceptions.ProfissionalIncompativelException;
+import com.example.back.exceptions.TransicaoInvalidaException;
 import com.example.back.model.paciente.Paciente;
 import com.example.back.model.profissional.Profissional;
 import jakarta.persistence.*;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
 
@@ -33,8 +36,16 @@ public class AtendimentoEmergencia extends Atendimento {
     }
 
     @Override
-    public String modalidade() {
-        return "EMERGENCIA";
+    public ModalidadeAtendimento modalidade() {
+        return ModalidadeAtendimento.EMERGENCIA;
+    }
+
+    @Override
+    public void validarProfissional(Profissional profissional) {
+        if (!profissional.realizaAtendimentoClinico()) {
+            throw new ProfissionalIncompativelException(
+                    "O atendimento de emergência deve ser realizado por um médico clínico geral.");
+        }
     }
 
     @Override

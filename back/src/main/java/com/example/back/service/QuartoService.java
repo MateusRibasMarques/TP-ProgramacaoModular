@@ -1,8 +1,7 @@
 package com.example.back.service;
 
-import com.example.back.exceptions.RecursoNaoEncontradoException;
-import com.example.back.exceptions.RecursoEmUsoException;
 import com.example.back.exceptions.DadosInvalidosException;
+import com.example.back.exceptions.RecursoEmUsoException;
 import com.example.back.model.quarto.Quarto;
 import com.example.back.repository.InternacaoRepository;
 import com.example.back.repository.QuartoRepository;
@@ -13,32 +12,22 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 @Service
-public class QuartoService {
+public class QuartoService extends ServicoCrud<Quarto, Long> {
 
-    private final QuartoRepository quartoRepository;
     private final InternacaoRepository internacaoRepository;
 
     public QuartoService(QuartoRepository quartoRepository, InternacaoRepository internacaoRepository) {
-        this.quartoRepository = quartoRepository;
+        super(quartoRepository, "Quarto não encontrado.");
         this.internacaoRepository = internacaoRepository;
     }
 
-    public List<Quarto> listarTodos() {
-        return quartoRepository.findAll();
-    }
-
     public List<Quarto> listarDisponiveis() {
-        return Operacoes.filtrar(quartoRepository.findAll(), Filtros.quartoComVaga());
-    }
-
-    public Quarto buscarPorId(Long id) {
-        return quartoRepository.findById(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Quarto não encontrado."));
+        return Operacoes.filtrar(repositorio.findAll(), Filtros.quartoComVaga());
     }
 
     public Quarto salvar(Quarto quarto) {
         validarCapacidade(quarto.getCapacidadeMaxima());
-        return quartoRepository.save(quarto);
+        return repositorio.save(quarto);
     }
 
     public Quarto atualizar(Long id, Quarto quartoAtualizado) {
@@ -48,9 +37,7 @@ public class QuartoService {
         quartoExistente.setAndar(quartoAtualizado.getAndar());
         quartoExistente.setCapacidadeMaxima(quartoAtualizado.getCapacidadeMaxima());
         quartoExistente.setTipo(quartoAtualizado.getTipo());
-        // Não atualizamos a ocupação atual ou situação diretamente aqui para proteger a regra de negócio
-        
-        return quartoRepository.save(quartoExistente);
+        return repositorio.save(quartoExistente);
     }
 
     private void validarCapacidade(Integer capacidade) {
@@ -59,8 +46,8 @@ public class QuartoService {
         }
     }
 
-    public void excluir(Long id) {
-        Quarto quarto = buscarPorId(id);
+    @Override
+    protected void validarExclusao(Long id, Quarto quarto) {
         if (quarto.getOcupacaoAtual() > 0) {
             throw new RecursoEmUsoException("Não é possível excluir um quarto com pacientes internados.");
         }
@@ -68,6 +55,5 @@ public class QuartoService {
             throw new RecursoEmUsoException(
                     "O quarto possui histórico de internações e não pode ser excluído.");
         }
-        quartoRepository.deleteById(id);
     }
 }

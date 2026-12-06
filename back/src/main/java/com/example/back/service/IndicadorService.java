@@ -1,7 +1,8 @@
 package com.example.back.service;
 
-import com.example.back.exceptions.DadosInvalidosException;
+import com.example.back.enums.ModalidadeAtendimento;
 import com.example.back.enums.StatusQuarto;
+import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.model.atendimento.Atendimento;
 import com.example.back.model.quarto.Quarto;
 import com.example.back.repository.AtendimentoRepository;
@@ -32,8 +33,13 @@ public class IndicadorService {
         return Operacoes.contar(atendimentoRepository.findAll(), Filtros.consultaRealizadaEntre(inicio, fim));
     }
 
-    public Map<String, Long> atendimentosPorModalidade() {
-        return Operacoes.contarPor(atendimentoRepository.findAll(), Atendimento::modalidade);
+    public Map<ModalidadeAtendimento, Long> atendimentosPorModalidade() {
+        Map<ModalidadeAtendimento, Long> resultado = new EnumMap<>(ModalidadeAtendimento.class);
+        for (ModalidadeAtendimento m : ModalidadeAtendimento.values()) {
+            resultado.put(m, 0L);
+        }
+        resultado.putAll(Operacoes.contarPor(atendimentoRepository.findAll(), Atendimento::modalidade));
+        return resultado;
     }
 
     public Map<String, Long> atendimentosPorProfissional() {

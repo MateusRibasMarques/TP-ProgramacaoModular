@@ -1,10 +1,9 @@
 package com.example.back.service;
 
-import com.example.back.exceptions.TransicaoInvalidaException;
-import com.example.back.exceptions.RecursoNaoEncontradoException;
-import com.example.back.exceptions.DadosInvalidosException;
 import com.example.back.enums.StatusConsulta;
 import com.example.back.exceptions.AtendimentoIndisponivelException;
+import com.example.back.exceptions.DadosInvalidosException;
+import com.example.back.exceptions.TransicaoInvalidaException;
 import com.example.back.model.atendimento.Atendimento;
 import com.example.back.model.atendimento.Consulta;
 import com.example.back.model.atendimento.ProcedimentoCirurgico;
@@ -13,10 +12,8 @@ import com.example.back.repository.ProcedimentoCirurgicoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-
 @Service
-public class AtendimentoService {
+public class AtendimentoService extends ServicoCrud<Atendimento, Long> {
 
     private final AtendimentoRepository atendimentoRepository;
     private final ProcedimentoCirurgicoRepository procedimentoCirurgicoRepository;
@@ -27,19 +24,11 @@ public class AtendimentoService {
             ProcedimentoCirurgicoRepository procedimentoCirurgicoRepository,
             PacienteService pacienteService,
             ProfissionalService profissionalService) {
+        super(atendimentoRepository, "Atendimento não encontrado.");
         this.atendimentoRepository = atendimentoRepository;
         this.procedimentoCirurgicoRepository = procedimentoCirurgicoRepository;
         this.pacienteService = pacienteService;
         this.profissionalService = profissionalService;
-    }
-
-    public List<Atendimento> listarTodos() {
-        return atendimentoRepository.findAll();
-    }
-
-    public Atendimento buscarPorId(Long id) {
-        return atendimentoRepository.findById(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Atendimento não encontrado."));
     }
 
     @Transactional
@@ -56,7 +45,7 @@ public class AtendimentoService {
         atendimento.setProfissionalResponsavel(
                 profissionalService.buscarPorId(atendimento.getProfissionalResponsavel().getId()));
 
-        atendimento.getProfissionalResponsavel().validarAtendimento(atendimento);
+        atendimento.validarProfissional(atendimento.getProfissionalResponsavel());
 
         validarDisponibilidadeProfissional(atendimento);
         validarDisponibilidadePaciente(atendimento);
@@ -131,10 +120,4 @@ public class AtendimentoService {
         return atendimentoRepository.save(consulta);
     }
 
-    public void excluir(Long id) {
-        if (!atendimentoRepository.existsById(id)) {
-            throw new RecursoNaoEncontradoException("Atendimento não encontrado.");
-        }
-        atendimentoRepository.deleteById(id);
-    }
 }
