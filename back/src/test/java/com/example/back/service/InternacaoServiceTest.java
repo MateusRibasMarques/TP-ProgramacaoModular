@@ -161,4 +161,57 @@ class InternacaoServiceTest {
         verify(quartoService, never()).salvar(any());
         verify(internacaoRepository, never()).save(any());
     }
+
+    @Test
+    void deveExigirQuartoNaInternacao() {
+        internacao.setQuarto(null);
+
+        assertThrows(IllegalArgumentException.class, () -> internacaoService.registrarInternacao(internacao));
+        verify(internacaoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveExigirPacienteNaInternacao() {
+        internacao.setPaciente(null);
+
+        assertThrows(IllegalArgumentException.class, () -> internacaoService.registrarInternacao(internacao));
+        verify(internacaoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveImpedirPrevisaoDeAltaAnteriorAEntrada() {
+        when(paciente.getId()).thenReturn(1L);
+        when(profissional.getId()).thenReturn(1L);
+        internacao.setDataEntrada(LocalDate.of(2026, 12, 10));
+        internacao.setDataPrevistaAlta(LocalDate.of(2026, 12, 1));
+
+        assertThrows(IllegalArgumentException.class, () -> internacaoService.registrarInternacao(internacao));
+        verify(quartoService, never()).salvar(any());
+        verify(internacaoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveImpedirAltaAnteriorAEntrada() {
+        quarto.adicionarPaciente();
+        internacao.setId(1L);
+        internacao.setStatus(StatusInternacao.ATIVA);
+        internacao.setDataEntrada(LocalDate.of(2026, 12, 10));
+        when(internacaoRepository.findById(1L)).thenReturn(Optional.of(internacao));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> internacaoService.registrarAlta(1L, LocalDate.of(2026, 12, 1)));
+        assertEquals(1, quarto.getOcupacaoAtual());
+        verify(quartoService, never()).salvar(any());
+        verify(internacaoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveExigirDataDaAlta() {
+        internacao.setId(1L);
+        internacao.setStatus(StatusInternacao.ATIVA);
+        when(internacaoRepository.findById(1L)).thenReturn(Optional.of(internacao));
+
+        assertThrows(IllegalArgumentException.class, () -> internacaoService.registrarAlta(1L, null));
+        verify(internacaoRepository, never()).save(any());
+    }
 }

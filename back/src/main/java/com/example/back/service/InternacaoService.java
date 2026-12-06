@@ -41,6 +41,21 @@ public class InternacaoService {
 
     @Transactional
     public Internacao registrarInternacao(Internacao internacao) {
+        if (internacao.getPaciente() == null || internacao.getPaciente().getId() == null) {
+            throw new IllegalArgumentException("A internação deve estar associada a um paciente.");
+        }
+        if (internacao.getProfissionalResponsavel() == null
+                || internacao.getProfissionalResponsavel().getId() == null) {
+            throw new IllegalArgumentException("A internação deve estar associada a um profissional responsável.");
+        }
+        if (internacao.getQuarto() == null || internacao.getQuarto().getId() == null) {
+            throw new IllegalArgumentException("A internação deve estar associada a um quarto.");
+        }
+        if (internacao.getDataEntrada() != null && internacao.getDataPrevistaAlta() != null
+                && internacao.getDataPrevistaAlta().isBefore(internacao.getDataEntrada())) {
+            throw new IllegalArgumentException("A previsão de alta não pode ser anterior à data de entrada.");
+        }
+
         internacao.setPaciente(pacienteService.buscarPorId(internacao.getPaciente().getId()));
         internacao.setProfissionalResponsavel(
                 profissionalService.buscarPorId(internacao.getProfissionalResponsavel().getId()));
@@ -68,6 +83,13 @@ public class InternacaoService {
 
         if (internacao.getStatus() == StatusInternacao.ALTA_REGISTRADA) {
             throw new IllegalStateException("Esta internação já possui alta registrada.");
+        }
+
+        if (dataEfetivaAlta == null) {
+            throw new IllegalArgumentException("Informe a data da alta.");
+        }
+        if (internacao.getDataEntrada() != null && dataEfetivaAlta.isBefore(internacao.getDataEntrada())) {
+            throw new IllegalArgumentException("A data da alta não pode ser anterior à data de entrada.");
         }
 
         internacao.setStatus(StatusInternacao.ALTA_REGISTRADA);
