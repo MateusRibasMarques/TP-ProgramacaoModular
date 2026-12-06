@@ -1,17 +1,17 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Layout from '../../Components/Layout/Layout';
-import { carregarPacientes } from './dados';
+import { listarPacientes, excluirPaciente } from '../../services/pacientes';
+import { useCarregar } from '../../services/useCarregar';
 import styles from './ListagemPacientes.module.css';
 
-const abas = ['Todos', 'Ativo', 'Em atendimento', 'Internado', 'Inativo'];
+const abas = ['Todos', 'Ativo', 'Em atendimento', 'Internado'];
 
 const rotuloAba = {
   Todos: 'Todos',
   Ativo: 'Ativos',
   'Em atendimento': 'Em atendimento',
   Internado: 'Internados',
-  Inativo: 'Inativos',
 };
 
 function iniciais(nome) {
@@ -21,9 +21,33 @@ function iniciais(nome) {
 
 export default function ListagemPacientes() {
   const navigate = useNavigate();
-  const [lista] = useState(carregarPacientes);
+  const { dados, carregando, erro, recarregar } = useCarregar(listarPacientes);
   const [aba, setAba] = useState('Todos');
   const [busca, setBusca] = useState('');
+
+  const lista = dados?.pacientes ?? [];
+
+  async function excluir(pac) {
+    if (!window.confirm(`Excluir o paciente ${pac.nome}?`)) return;
+    try {
+      await excluirPaciente(pac.id);
+      recarregar();
+    } catch {
+      alert('Não foi possível excluir o paciente. Verifique se ele possui consultas ou internações.');
+    }
+  }
+
+  if (carregando || erro) {
+    return (
+      <Layout>
+        <div className={styles.page}>
+          <p className={styles.sub}>
+            {carregando ? 'Carregando pacientes...' : `Não foi possível carregar os pacientes: ${erro}`}
+          </p>
+        </div>
+      </Layout>
+    );
+  }
 
   function contar(status) {
     return status === 'Todos'
@@ -39,14 +63,13 @@ export default function ListagemPacientes() {
         !termo ||
         p.nome.toLowerCase().includes(termo) ||
         p.cpf.includes(termo) ||
-        p.id.includes(termo)
+        p.prontuario.includes(termo)
     );
 
   const classeStatus = {
     Ativo: styles.ativo,
     'Em atendimento': styles.atendimento,
     Internado: styles.internado,
-    Inativo: styles.inativo,
   };
 
   return (
@@ -71,23 +94,23 @@ export default function ListagemPacientes() {
         <div className={styles.stats}>
           <div className={styles.stat}>
             <span>Total de pacientes</span>
-            <strong>1.284</strong>
-            <small className={styles.positivo}>+18 este mês</small>
+            <strong>{lista.length}</strong>
+            <small>cadastrados</small>
           </div>
           <div className={styles.stat}>
-            <span>Consultas hoje</span>
-            <strong>42</strong>
-            <small>7 em andamento</small>
+            <span>Atendimentos hoje</span>
+            <strong>{dados.consultasHoje}</strong>
+            <small>consultas, emergências e cirurgias</small>
           </div>
           <div className={styles.stat}>
             <span>Internados</span>
-            <strong>16</strong>
-            <small>3 altas previstas</small>
+            <strong>{contar('Internado')}</strong>
+            <small>internações ativas</small>
           </div>
           <div className={styles.stat}>
-            <span>Novos cadastros (semana)</span>
-            <strong>23</strong>
-            <small className={styles.positivo}>+12% vs. anterior</small>
+            <span>Em atendimento</span>
+            <strong>{contar('Em atendimento')}</strong>
+            <small>agora</small>
           </div>
         </div>
 
@@ -133,7 +156,7 @@ export default function ListagemPacientes() {
                         <div className={styles.avatar}>{iniciais(pac.nome)}</div>
                         <div>
                           <div className={styles.nome}>{pac.nome}</div>
-                          <div className={styles.meta}>Prontuário #{pac.id}</div>
+                          <div className={styles.meta}>Prontuário #{pac.prontuario}</div>
                         </div>
                       </div>
                     </td>
@@ -159,7 +182,10 @@ export default function ListagemPacientes() {
                         >
                           Editar
                         </button>
-                        <button className={`${styles.btnMini} ${styles.btnDanger}`}>
+                        <button
+                          className={`${styles.btnMini} ${styles.btnDanger}`}
+                          onClick={() => excluir(pac)}
+                        >
                           Excluir
                         </button>
                       </div>
